@@ -7,8 +7,8 @@
 #include <cstring>
 #include "utils.cuh"
 
-const int BATCH_SIZE = 4;
-const int HIDDEN_SIZE = 4;
+const int BATCH_SIZE = 64;
+const int HIDDEN_SIZE = 2048;
 constexpr size_t BLOCK_SIZE = 128;
 const int REPEAT_TIMES = 10;   
 const float EPSILON = 1e-5f;
@@ -67,12 +67,12 @@ int main(int argc, char** argv) {
         for (int i = 0; i < BATCH_SIZE * HIDDEN_SIZE; ++i) input_cpu[i] = float(i + 1);
         for (int j = 0; j < HIDDEN_SIZE; ++j) { gamma_cpu[j] = 1.0f; beta_cpu[j] = 0.0f; }
     }
-    printf("Input [%d,%d], eps=%g\n", BATCH_SIZE, HIDDEN_SIZE, EPSILON);
-    print_matrix(input_cpu, BATCH_SIZE, HIDDEN_SIZE);
-    printf("Gamma [1,%d]\n", HIDDEN_SIZE);
-    print_matrix(gamma_cpu, 1, HIDDEN_SIZE);
-    printf("Beta [1,%d]\n", HIDDEN_SIZE);
-    print_matrix(beta_cpu, 1, HIDDEN_SIZE);
+    // printf("Input [%d,%d], eps=%g\n", BATCH_SIZE, HIDDEN_SIZE, EPSILON);
+    // print_matrix(input_cpu, BATCH_SIZE, HIDDEN_SIZE);
+    // printf("Gamma [1,%d]\n", HIDDEN_SIZE);
+    // print_matrix(gamma_cpu, 1, HIDDEN_SIZE);
+    // printf("Beta [1,%d]\n", HIDDEN_SIZE);
+    // print_matrix(beta_cpu, 1, HIDDEN_SIZE);
     // CPU 计时使用 CPU 时钟；这里不创建 CUDA event 或启动 kernel。
     layernorm(input_cpu, output_cpu, mean_cpu, variance_cpu, gamma_cpu, beta_cpu, BATCH_SIZE, HIDDEN_SIZE);
     const auto start = std::chrono::steady_clock::now();
@@ -81,12 +81,12 @@ int main(int argc, char** argv) {
     const auto stop = std::chrono::steady_clock::now();
     const double total_time_h = std::chrono::duration<double, std::milli>(stop - start).count();
     printf("[layernorm_cpu]: average_time = %.6f ms (tiny CPU example)\n", total_time_h / REPEAT_TIMES);
-    printf("Mean [1,%d]\n", BATCH_SIZE);
-    print_matrix(mean_cpu, 1, BATCH_SIZE);
-    printf("Variance [1,%d]\n", BATCH_SIZE);
-    print_matrix(variance_cpu, 1, BATCH_SIZE);
-    printf("Output [%d,%d]\n", BATCH_SIZE, HIDDEN_SIZE);
-    print_matrix(output_cpu, BATCH_SIZE, HIDDEN_SIZE);
+    // printf("Mean [1,%d]\n", BATCH_SIZE);
+    // print_matrix(mean_cpu, 1, BATCH_SIZE);
+    // printf("Variance [1,%d]\n", BATCH_SIZE);
+    // print_matrix(variance_cpu, 1, BATCH_SIZE);
+    // printf("Output [%d,%d]\n", BATCH_SIZE, HIDDEN_SIZE);
+    // print_matrix(output_cpu, BATCH_SIZE, HIDDEN_SIZE);
 
 
     // float* input_device = nullptr;

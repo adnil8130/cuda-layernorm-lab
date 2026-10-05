@@ -1,8 +1,9 @@
 #include "utils.cuh"
+#include <cmath>
 
 void _cudaCheck(cudaError_t error, const char *file, int line) {
     if (error != cudaSuccess) {
-        printf(stderr, "CUDA error at %s:%d: %s\n", file, line, cudaGetErrorString(error));
+        fprintf(stderr, "CUDA error at %s:%d: %s\n", file, line, cudaGetErrorString(error));
         exit(EXIT_FAILURE);
     }
     return;
@@ -23,20 +24,21 @@ void randomize_matrix(float *mat, int N) {
 void print_matrix(float* a, int M, int N) {
     for (int i = 0; i < M; i++) {
         for (int j = 0; j < N; j++) {
-            printf("%7.3f", a[i * N + j]);
+            printf("%11.6f ", a[i * N + j]);
         }
         printf("\n");
     }
     printf("\n");
 }
 
-void verify_matrix(float *mat1, float *mat2, size_t N) {
-    double diff = 0.0;
-    int i;
-    for (i = 0; mat1 + i && mat2 + i && i < N; i++) {
-        diff = fabs((double) mat1[i] - (double) mat2[i]);
-        if (diff > 1e-4) {
-            printf("Error: mat1[%d]=%5.6f, mat2[%d]=%5.6f, \n", i, mat1[i], i, mat2[i]);
+bool verify_matrix(float *mat1, float *mat2, size_t N) {
+    if (!mat1 || !mat2) {
+        return false;
+    }
+    for (size_t i = 0; i < N; i++) {
+        const double diff = std::fabs((double) mat1[i] - (double) mat2[i]);
+        if (!std::isfinite(mat1[i]) || !std::isfinite(mat2[i]) || diff > 1e-4) {
+            printf("Error: mat1[%zu]=%5.6f, mat2[%zu]=%5.6f\n", i, mat1[i], i, mat2[i]);
             return false;
         }
     }

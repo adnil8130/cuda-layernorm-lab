@@ -1,4 +1,5 @@
 #pragma once
+#include <cuda_runtime.h>
 #include <stdio.h>
 #include <stdlib.h> 
 #include <random>
@@ -31,4 +32,4 @@
 void _cudaCheck(cudaError_t error, const char *file, int line);
 void randomize_matrix(float *mat, int N);
 void print_matrix(float* a, int M, int N);
-void verify_matrix(float *mat1, float *mat2, size_t N)
+bool verify_matrix(float *mat1, float *mat2, size_t N);

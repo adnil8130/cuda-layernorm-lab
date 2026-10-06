@@ -1,6 +1,6 @@
-# LayerNorm CPU 对照组
+# LayerNorm CPU / GPU v1
 
-当前 `layernorm.cu` 实现二维输入 `[M, N]` 的逐行 LayerNorm：
+输入、输出为 `[M, N]`，gamma、beta 为 `[N]`，mean、variance 为 `[M]`。
 
 ```text
 mean[i]     = sum(x[i, :]) / N
@@ -8,55 +8,55 @@ variance[i] = sum((x[i, :] - mean[i])²) / N
 y[i, j]    = gamma[j] * (x[i, j] - mean[i]) / sqrt(variance[i] + 1e-5) + beta[j]
 ```
 
-输入和输出均为 `[M, N]`；`gamma`、`beta` 为 `[N]`；每行一个均值和方差，缓冲区均为 `[M]`。方差使用分母 N。
+CPU 对照组采用 double 局部累加并写回 float。GPU 保留三个 kernel：均值、方差、输出；一行一个 block，128 个线程步进处理列。统计量直接覆盖写入，因此每次调用不需要额外清零。
 
-## 编译运行
+## 运行命令
 
-先安装 CUDA Toolkit 和 Visual Studio C++ x64 工具链，保证终端能找到 `nvcc`。在仓库根目录 `CUDA_Kernel_Samples` 的 PowerShell 中执行：
-
-```powershell
-.\layernorm\run_cpu.cmd
-```
-
-也可以先进入 `layernorm` 目录，再执行 `.\run_cpu.cmd`。脚本自动加载 MSVC 环境，重新编译并运行。CMD 入口使用进程级 `ExecutionPolicy Bypass` 调用 PowerShell，不需要修改系统执行策略。
-
-虽然 `.cu` 文件由 nvcc 编译，本版本的 LayerNorm 全部在 CPU 上计算；运行路径不会启动 CUDA kernel 或创建 CUDA event。CPU 计时使用 `std::chrono::steady_clock`。
+在仓库根目录 `CUDA_Kernel_Samples` 的 PowerShell 中执行：
 
 ```powershell
-# 随机输入、gamma 和 beta（当前随机工具生成 [-10, 10] 的整数值）
-.\layernorm\run_cpu.cmd -Random
+# CPU + GPU 示例，末尾打印 CPU vs GPU: PASS / FAIL
+.\layernorm\run.cmd -Configuration Release
 
-# Release 编译运行
+# 随机输入、gamma、beta（随机工具生成 [-10, 10] 的整数值）
+.\layernorm\run.cmd -Configuration Release -Random
+
+# GPU 自动校验，包括 CPU 与独立 double 公式对照
+.\layernorm\run.cmd -Configuration Release -Test
+.\layernorm\run.cmd -Configuration Debug -Test
+
+# 正式比较性能：64×1024 和 64×2048，五轮测量取中位数
+.\layernorm\run.cmd -Configuration Release -Benchmark
+
+# 之前的 CPU-only 入口仍然保留
 .\layernorm\run_cpu.cmd -Configuration Release
+.\layernorm\run_cpu.cmd -Configuration Release -Test
 
-# 只编译 Debug，随后可调试 CPU 函数
-.\layernorm\run_cpu.cmd -BuildOnly
+# 只编译，便于随后调试
+.\layernorm\run.cmd -Configuration Debug -BuildOnly
 ```
 
-默认生成 `layernorm/build/Debug/layernorm_cpu.exe`；Release 生成在对应的 `Release` 目录。修改 `BATCH_SIZE`、`HIDDEN_SIZE` 或算法后，重新运行脚本即可。
+脚本需要 CUDA Toolkit（`nvcc` 在 PATH 中）、Visual Studio C++ x64 工具链。脚本自动调用 `vswhere` 和 `vcvars64.bat` 配置 MSVC，编译 `layernorm.cu` 与 `src/utils.cu`，并通过 `-I` 添加 `include`。`run.cmd` 使用进程级 PowerShell ExecutionPolicy Bypass，不修改系统策略。当前 GPU 编译架构为本机 `sm_86`。
 
-## 默认答案
+可执行文件位于 `layernorm/build/Debug` 或 `Release`。CPU-only 使用 `LAYERNORM_CPU_ONLY` 宏排除 main 中的 GPU 执行路径；仍通过 nvcc 编译。
 
-默认输入为 `[4, 4]`，数据依次为 1 到 16；`gamma = [1, 1, 1, 1]`，`beta = [0, 0, 0, 0]`。
+## 默认示例
 
-```text
-Mean:     [2.5, 6.5, 10.5, 14.5]
-Variance: [1.25, 1.25, 1.25, 1.25]
-Output（四行相同）:
-[-1.341635, -0.447212, 0.447212, 1.341635]
-```
+默认 shape 为 `[64,1024]`，输入依次为 1 到 65536，gamma 全 1、beta 全 0。
 
-例如第一行 `[1, 2, 3, 4]`：均值为 2.5，方差为 `(2.25 + 0.25 + 0.25 + 2.25) / 4 = 1.25`。各行只相差一个常数，所以归一化结果相同。
+- 第 i 行均值：`i * 1024 + 512.5`（i 从 0 开始）。
+- 每行方差：`(1024² - 1) / 12 = 87381.25`。
+- 每行第一个输出约为 `-1.730355`，各行归一化结果相同。
+- 完整矩阵打印目前保留为注释；正常运行打印计时与校验状态。
 
-## 自动校验
+## 校验与测量
 
-```powershell
-.\layernorm\run_cpu.cmd -Test
-.\layernorm\run_cpu.cmd -Test -Configuration Release
-```
+GPU 测试包含 21 组输入，每组连续调用三次，并故意预置非零统计缓冲区。覆盖宽度 1、31、32、33、128、1024、1025、2048，常数行、非平凡 gamma/beta，以及 `[64,1024]` / `[64,2048]` 随机和连续整数输入。容差为 `abs_error <= 1e-4 + 1e-4 * abs(reference)`，非有限值直接失败。
 
-测试直接调用实际 CPU 函数，对照 double 精度公式，覆盖已知均值/方差、非平凡 gamma/beta、常数行、重复调用、N=1，以及校验工具对 NaN 的拒绝。成功时打印 `PASS`，失败时返回非零退出码。NaN 测试会故意打印一条 `Error: mat1[0]=...`，随后出现 `PASS` 表示成功识别异常值。
+CPU 小测试中的 NaN 用例会故意打印一条 Error，随后 PASS 表示成功拒绝异常值。
 
-每次计算前都在函数内部清零 `mean[i]`、`variance[i]`，因此不依赖 malloc 缓冲区的初值，也不会累积上次运行的统计量。示例计时数据规模很小，仅用于观察流程。
+`-Benchmark` 使用固定种子 20261006。CPU 和 GPU 使用相同输入，预热 20 次、测量 5 轮。每轮 CPU 与 GPU 驻留数据路径重复 200 次；含传输路径重复 20 次。所有测量轮次都检查输出。CSV 写入对应 build 目录的 `benchmark.csv`。
 
-后续再添加 CUDA kernel；现有 `scripts/dev.ps1` 和 `debugging/CMakeLists.txt` 已包含 `src/utils.cu` 和 `include`，可继续使用原来的工程入口。
+GPU 驻留数据耗时使用批量 CUDA event；含传输耗时使用 CPU 时钟，包含 input/gamma/beta 的 H2D、三个 kernel、output 的 D2H。两种测量均不含内存分配。主程序的 10 次简易计时用于观察流程，正式性能结论使用 `-Benchmark`。
+
+本轮根因、修复、测试证据和性能结果见 [VALIDATION.md](VALIDATION.md)。尚未接入 PyTorch；这里的 CPU 不是优化后的 PyTorch CPU LayerNorm。

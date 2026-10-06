@@ -11,25 +11,30 @@ const int BATCH_SIZE = 64;
 const int HIDDEN_SIZE = 1024;
 constexpr size_t BLOCK_SIZE = 128;
 constexpr size_t MAX_WARP_PER_BLOCK =32;
+static_assert(BLOCK_SIZE > 0 && BLOCK_SIZE <= 1024 && BLOCK_SIZE % 32 == 0,
+              "Full-mask reduction requires 1..1024 threads and complete 32-thread warps.");
+static_assert(MAX_WARP_PER_BLOCK >= BLOCK_SIZE / 32, "Shared storage must cover all warps.");
 const int REPEAT_TIMES = 10;   
-const float EPSILON = 1e-5f;
+constexpr float EPSILON = 1e-5f;
 
 void layernorm(float* input, float* output, float* mean, float* variance, float* gamma, float* beta, const int batch_size, const int hidden_size) {  
     // 计算每行平均值
     for (int i = 0; i < batch_size; i++) {
-        mean[i] = 0.0f;  // 每次调用都重新计算，不能累加上一次的统计量。
+        // CPU 对照组用 double 局部累加，避免大偏移输入下 float 顺序求和失真。
+        double sum = 0.0;
         for (int j = 0; j < hidden_size; j++) {
-            mean[i] += input[i * hidden_size + j];
+            sum += input[i * hidden_size + j];
         }
-        mean[i] /= hidden_size;
+        mean[i] = float(sum / hidden_size);
     }
     // 计算每行方差
     for (int i = 0; i < batch_size; i++) {
-        variance[i] = 0.0f;
+        double squared_diff_sum = 0.0;
         for (int j = 0; j < hidden_size; j++) {
-            variance[i] += (input[i * hidden_size + j] - mean[i]) * (input[i * hidden_size + j] - mean[i]);
+            const double diff = double(input[i * hidden_size + j]) - mean[i];
+            squared_diff_sum += diff * diff;
         }
-        variance[i] /= hidden_size;
+        variance[i] = float(squared_diff_sum / hidden_size);
     }
 
     // 计算每行输出
@@ -46,13 +51,14 @@ __global__ void average_kernel(float* input_device, float* output_device, float*
 
     const int bid = blockIdx.x;
     const int tid = threadIdx.x;
-    const int idx = bid * blockDim.x + tid;
     const int row = bid;
-    const int col = tid;
     const int warpId = tid / warpSize;
     const int laneId = tid % warpSize;
 
-    float val = (idx < batch_size * hidden_size) ? input_device[idx] : 0.0f;
+    float val = 0.0f;
+    for (int col = tid; col < hidden_size; col += blockDim.x) {
+        val += input_device[row * hidden_size + col];
+    }
     for (int offset = warpSize >> 1; offset > 0; offset >>= 1) {
         val += __shfl_down_sync(0xffffffff, val, offset);
     }
@@ -66,7 +72,8 @@ __global__ void average_kernel(float* input_device, float* output_device, float*
         for (int offset = warpSize >> 1; offset > 0; offset >>= 1) {
             val += __shfl_down_sync(0xffffffff, val, offset);
         }   
-        if (laneId == 0) atomicAdd(&mean_device[row], val); 
+        // 一行只有一个 block 写入，直接覆盖本轮均值，不依赖旧缓冲区。
+        if (laneId == 0) mean_device[row] = val / hidden_size;
     }
 }
 
@@ -75,54 +82,56 @@ __global__ void variant_kernel(float* input_device, float* output_device, float*
 
     const int tid = threadIdx.x;
     const int bid = blockIdx.x;
-    const int idx = bid * blockDim.x + tid;
     const int row = bid;
-    const int col = tid;
     const int warpId = tid / warpSize;
     const int laneId = tid % warpSize;
 
-    float val = (idx < batch_size * hidden_size) ? input_device[idx] : 0.0f;
+    float val = 0.0f;
+    for (int col = tid; col < hidden_size; col += blockDim.x) {
+        const float diff = input_device[row * hidden_size + col] - mean_device[row];
+        val += diff * diff;
+    }
     for (int offset = warpSize >> 1; offset > 0; offset >>= 1) {
-        float offset_val = __shfl_down_sync(0xffffffff, val, offset);
-        float mean_val = mean_device[row];
-        val += (offset_val - mean_val) * (offset_val - mean_val);
+        val += __shfl_down_sync(0xffffffff, val, offset);
     }
     if (laneId == 0) {
         shared_variance[warpId] = val;
     }
+    __syncthreads();
 
     if (warpId == 0) {
         val = laneId < (blockDim.x / warpSize) ? shared_variance[laneId] : 0.0f;
         for (int offset = warpSize >> 1; offset > 0; offset >>= 1) {
             val += __shfl_down_sync(0xffffffff, val, offset);
         }
-        if (laneId == 0) atomicAdd(&variance_device[row], val);
+        if (laneId == 0) variance_device[row] = val / hidden_size;
     }
 }
 
 __global__ void output_kernel(float* input_device, float* output_device, float* mean_device, float* variance_device, float* gamma_device, float* beta_device, const int batch_size, const int hidden_size) {
     const int tid = threadIdx.x;
     const int bid = blockIdx.x;
-    const int idx = bid * blockDim.x + tid;
     const int row = bid;
-    const int col = tid;
-    const int warpId = tid / warpSize;
-    const int laneId = tid % warpSize;
-
-    output_device[idx] = (idx < batch_size * hidden_size) ? 
-                         gamma_device[col] * (input_device[idx] - mean_device[row] / hidden_size) * rsqrtf(variance_device[row] / hidden_size + EPSILON) + beta_device[col] 
-                         : 0.0f;
+    const float inv_std = rsqrtf(variance_device[row] + EPSILON);
+    for (int col = tid; col < hidden_size; col += blockDim.x) {
+        const int idx = row * hidden_size + col;
+        output_device[idx] = gamma_device[col] * (input_device[idx] - mean_device[row]) * inv_std + beta_device[col];
+    }
 }
 
 void call_layernorm_v1(float* input_device, float* output_device, float* mean_device, float* variance_device, float* gamma_device, float* beta_device, const int batch_size, const int hidden_size) {
-    // 先求平均
-    average_kernel<<<batch_size, hidden_size>>>(input_device, output_device, mean_device, variance_device, gamma_device, beta_device, batch_size, hidden_size);
+    // 固定完整 warp；每个线程步进处理多个列，不要求 hidden_size 是 32 的倍数。
+    // 三次 launch 都在默认 stream，后一个 kernel 会等待前一个 kernel 完成。
+    average_kernel<<<batch_size, BLOCK_SIZE>>>(input_device, output_device, mean_device, variance_device, gamma_device, beta_device, batch_size, hidden_size);
+    cudaCheck(cudaGetLastError());
     
     // 再求方差
-    variant_kernel<<<batch_size, hidden_size>>>(input_device, output_device, mean_device, variance_device, gamma_device, beta_device, batch_size, hidden_size);
+    variant_kernel<<<batch_size, BLOCK_SIZE>>>(input_device, output_device, mean_device, variance_device, gamma_device, beta_device, batch_size, hidden_size);
+    cudaCheck(cudaGetLastError());
 
     // 再计算最后输出
-    output_kernel<<<batch_size, hidden_size>>>(input_device, output_device, mean_device, variance_device, gamma_device, beta_device, batch_size, hidden_size);
+    output_kernel<<<batch_size, BLOCK_SIZE>>>(input_device, output_device, mean_device, variance_device, gamma_device, beta_device, batch_size, hidden_size);
+    cudaCheck(cudaGetLastError());
 }
 
 
@@ -150,7 +159,7 @@ int main(int argc, char** argv) {
         randomize_matrix(gamma_cpu, HIDDEN_SIZE);
         randomize_matrix(beta_cpu, HIDDEN_SIZE);
     } else {
-        // 默认例子方便手算：每行都是 [1,2,3,4] 的平移。
+        // 默认连续整数输入；每行都是同一序列的平移。
         for (int i = 0; i < BATCH_SIZE * HIDDEN_SIZE; ++i) input_cpu[i] = float(i + 1);
         for (int j = 0; j < HIDDEN_SIZE; ++j) { gamma_cpu[j] = 1.0f; beta_cpu[j] = 0.0f; }
     }
@@ -167,7 +176,7 @@ int main(int argc, char** argv) {
         layernorm(input_cpu, output_cpu, mean_cpu, variance_cpu, gamma_cpu, beta_cpu, BATCH_SIZE, HIDDEN_SIZE);
     const auto stop = std::chrono::steady_clock::now();
     const double total_time_h = std::chrono::duration<double, std::milli>(stop - start).count();
-    printf("[layernorm_cpu]: average_time = %.6f ms (tiny CPU example)\n", total_time_h / REPEAT_TIMES);
+    printf("[layernorm_cpu]: shape=[%d,%d], average_time = %.6f ms\n", BATCH_SIZE, HIDDEN_SIZE, total_time_h / REPEAT_TIMES);
     // printf("Mean [1,%d]\n", BATCH_SIZE);
     // print_matrix(mean_cpu, 1, BATCH_SIZE);
     // printf("Variance [1,%d]\n", BATCH_SIZE);
@@ -175,7 +184,9 @@ int main(int argc, char** argv) {
     // printf("Output [%d,%d]\n", BATCH_SIZE, HIDDEN_SIZE);
     // print_matrix(output_cpu, BATCH_SIZE, HIDDEN_SIZE);
 
-    // 初始化GPU变量
+    bool passed = true;
+#ifndef LAYERNORM_CPU_ONLY
+    // 初始化GPU变量；CPU-only 编译不执行这一部分。
     float* input_device = nullptr;
     float* mean_device = nullptr;
     float* variance_device = nullptr;
@@ -198,14 +209,21 @@ int main(int argc, char** argv) {
     float total_time_1 = TIME_RECORD(REPEAT_TIMES, ([&]{call_layernorm_v1(input_device, output_device, mean_device, variance_device, gamma_device, beta_device, BATCH_SIZE, HIDDEN_SIZE);}));
     printf("[layernorm_kernel1]: total_time_1 = %f ms\n", total_time_1 / REPEAT_TIMES);
     float* output = (float*)malloc(sizeof(float) * BATCH_SIZE * HIDDEN_SIZE);
+    if (!output) { fprintf(stderr, "GPU readback allocation failed\n"); exit(EXIT_FAILURE); }
     cudaCheck(cudaMemcpy(output, output_device, BATCH_SIZE * HIDDEN_SIZE * sizeof(float), cudaMemcpyDeviceToHost));
-    cudaDeviceSynchronize(); 
-    verify_matrix(output, output_cpu, BATCH_SIZE * HIDDEN_SIZE);
+    cudaCheck(cudaDeviceSynchronize());
+    passed = verify_matrix(output, output_cpu, BATCH_SIZE * HIDDEN_SIZE);
+    printf("[CPU vs GPU]: %s\n", passed ? "PASS" : "FAIL");
+    free(output);
+    cudaCheck(cudaFree(input_device)); cudaCheck(cudaFree(mean_device));
+    cudaCheck(cudaFree(variance_device)); cudaCheck(cudaFree(output_device));
+    cudaCheck(cudaFree(gamma_device)); cudaCheck(cudaFree(beta_device));
+#endif
 
     // 释放内存
     bool finite = true;
     for (int i = 0; i < BATCH_SIZE * HIDDEN_SIZE; ++i) finite &= std::isfinite(output_cpu[i]);
     free(input_cpu); free(mean_cpu); free(variance_cpu);
     free(output_cpu); free(gamma_cpu); free(beta_cpu);
-    return finite ? 0 : 1;
+    return finite && passed ? 0 : 1;
 }

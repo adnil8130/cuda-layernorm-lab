@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LayerNorm 学习实验室 · Tensor Core / dtype / shape</title>
+<style>
+:root{color-scheme:dark light;--bg:#10151c;--fg:#e9edf3;--sub:#b1bdcb;--panel:#19212c;--line:#354253;--a:#68d6be;--b:#f6c775;--soft:#23443e;--err:#ffae9e}
+@media(prefers-color-scheme:light){:root{--bg:#fafbfc;--fg:#152333;--sub:#495d72;--panel:#edf2f6;--line:#bdcbd7;--a:#006f59;--b:#875900;--soft:#d9eee8;--err:#a62f16}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1120px;margin:auto;padding:32px 28px 56px}h1{font-size:30px;line-height:1.3;font-weight:600;margin:10px 0 16px}h2{font-size:23px;font-weight:600;margin:20px 0 10px}h3{font-size:18px;margin:12px 0}p{margin:10px 0}a{color:var(--a);overflow-wrap:anywhere}.eyebrow{color:var(--a);letter-spacing:2px;font-size:13px}.muted{color:var(--sub)}.small{font-size:14px}nav{display:flex;gap:10px;flex-wrap:wrap;padding:20px 0;border-bottom:1px solid var(--line);margin-bottom:22px}button,select,input{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px;max-width:100%}button{cursor:pointer}button[aria-selected=true],button.primary{background:var(--soft);color:var(--a);border-color:var(--a)}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid var(--b);outline-offset:3px}.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:18px 0}.controls label{display:flex;flex-direction:column;gap:5px}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}.field{background:var(--panel);padding:20px;border-radius:10px;margin:16px 0}.formula{font:16px/1.8 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--fg)}.note{border-left:3px solid var(--a);padding-left:15px}.error{color:var(--err)}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}th{color:var(--sub);font-weight:500}.num{font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}.matrix-row{display:flex;align-items:center;gap:15px;flex-wrap:wrap}.matrix{display:grid;grid-template-columns:repeat(2,58px);gap:4px}.cell{height:46px;display:grid;place-items:center;background:var(--panel);transition:background .35s,color .35s}.cell.hot{background:var(--soft);color:var(--a)}.matrix-caption{font-size:14px;color:var(--sub);margin-bottom:8px}.flow{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0}.flow span{background:var(--panel);padding:8px 12px}.bits{display:flex;margin:10px 0;min-height:34px;text-align:center;font-size:14px}.bits span{padding:4px;min-width:32px;border:1px solid var(--line)}.bits .sign{flex:1}.bits .exp{flex:8;background:color-mix(in srgb,var(--b) 13%,var(--panel))}.bits .mant{flex:10;background:var(--soft)}.plot{height:210px;position:relative;margin:20px 10px 10px 38px;border-left:1px solid var(--line);border-right:1px solid var(--line)}.track{position:absolute;height:1px;background:var(--line);left:0;right:0}.rowlabel{position:absolute;left:-38px;font-size:13px}.dot{position:absolute;width:12px;height:12px;margin-left:-6px;margin-top:-6px;border-radius:50%;background:var(--b);transition:left .45s}.dot.stored{border-radius:0;background:var(--a);margin-top:9px}.axis-end{position:absolute;bottom:0;font-size:12px;color:var(--sub)}.axis-end.right{right:0}.axis-end.left{left:0}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}.legend i{display:inline-block;width:10px;height:10px;margin-right:5px;background:var(--b);border-radius:50%}.legend .stored{background:var(--a);border-radius:0}.lanes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:18px 0}.lane{background:var(--panel);padding:7px 2px;text-align:center;font:13px/1.6 ui-monospace,Consolas,monospace;transition:background .4s;min-width:0}.lane.active{background:var(--soft);color:var(--a)}.lane em{font-style:normal;display:block;color:var(--sub);font-size:12px}.threadcode{padding:16px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.8 ui-monospace,Consolas,monospace}details{border-top:1px solid var(--line);padding:12px 0;margin-top:15px}summary{cursor:pointer;font-weight:500}footer{margin-top:32px;border-top:1px solid var(--line);padding-top:16px;font-size:13px;color:var(--sub)}[hidden]{display:none!important}ol,ul{padding-left:24px}li{margin:7px 0}
+@media(max-width:650px){main{padding:22px 16px 40px}h1{font-size:25px}.two{grid-template-columns:1fr;gap:4px}.field{padding:14px}.controls label{width:100%}.controls select{width:100%}th,td{padding:7px 3px;font-size:12px}.matrix{grid-template-columns:repeat(2,48px)}.lanes{gap:3px;grid-template-columns:repeat(4,minmax(0,1fr))}.lane{font-size:12px}.lane em{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+th:first-child,td:first-child{white-space:nowrap}
+</style>
+</head>
+<body><main>
+<div class="eyebrow">CUDA · 从数值到线程</div>
+<h1>同一个公式，三个不同的问题</h1>
+<p>Tensor Core 决定<strong>用什么硬件算</strong>。dtype 决定<strong>怎样存数与算数</strong>。shape 决定<strong>有多少数据、怎样分工</strong>。</p>
+<p class="small muted">本页是浏览器教学模拟。它不启动 CUDA，不测 GPU 时间。可离线打开。</p>
+<nav role="tablist" aria-label="学习主题">
+<button id="tab-tensor" role="tab" aria-controls="tensor" aria-selected="true">1 · 矩阵与 Tensor Core</button>
+<button id="tab-dtype" role="tab" aria-controls="dtype" aria-selected="false">2 · dtype 与精度</button>
+<button id="tab-shape" role="tab" aria-controls="shape" aria-selected="false">3 · shape 与线程</button>
+</nav>
+<section id="tensor" role="tabpanel" aria-labelledby="tab-tensor">
+<h2>Tensor Core：专门做矩阵乘加的单元</h2>
+<p>CUDA core 是执行常规算术的单元。Tensor Core 是执行矩阵乘加的单元。两者都位于 SM（Streaming Multiprocessor，流式多处理器）中。CUDA 线程发出指令，硬件执行相应操作。一个线程不永久绑定一个 core。</p>
+<div class="two"><div>
+<div class="controls"><label>观察输出位置<select id="matrix-cell"><option value="0,0">D[0,0]</option><option value="0,1">D[0,1]</option><option value="1,0">D[1,0]</option><option value="1,1">D[1,1]</option></select></label><button id="matrix-next" class="primary">下一项乘加</button><button id="matrix-play">播放两项</button><button id="matrix-reset">从零开始</button></div>
+<div class="matrix-row" role="img" aria-label="两个二乘二矩阵相乘，输出为逐项累加结果">
+<div><div class="matrix-caption">A：取一行</div><div class="matrix" id="matrix-a"></div></div><span>×</span>
+<div><div class="matrix-caption">B：取一列</div><div class="matrix" id="matrix-b"></div></div><span>=</span>
+<div><div class="matrix-caption">D：累加结果</div><div class="matrix" id="matrix-d"></div></div>
+</div>
+<p id="matrix-formula" class="formula" aria-live="polite"></p><p id="matrix-progress" class="small muted"></p>
+<p class="note small">这里用 2×2 说明数学。它不是实际 Tensor Core 指令尺寸。C=0；一般操作是 D=A×B+C。</p>
+</div><div class="field">
+<h3>数学相同，执行方法不同</h3>
+<p>常规 CUDA matmul：线程计算若干标量乘加。</p>
+<p>Tensor Core matmul：线程协作准备矩阵块，再发出矩阵乘加指令。</p>
+<p>warp 是一组 32 个 CUDA 线程。WMMA（Warp Matrix Multiply Accumulate，warp 级矩阵乘加 API）要求 warp 协作。</p>
+<p class="small">RTX 3070 Ti 是 Ampere，sm_86。本机已核实。常见路径包括 FP16×FP16→FP32、BF16×BF16→FP32，以及 TF32→FP32。具体支持还取决于指令、矩阵尺寸和布局。</p>
+</div></div>
+<h3>LayerNorm 的工作不同</h3>
+<div class="flow"><span>一行输入</span>→<span>归约：均值、方差</span>→<span>逐元素：归一化、缩放、平移</span></div>
+<p>归约是把多个数合成少量统计量。逐元素运算是分别处理每个元素。LayerNorm 的主要工作不是矩阵乘法。先研究归约、访存和融合；融合是把多个阶段放进较少的 kernel。</p>
+<details><summary>再看一层：怎样确认真的用了 Tensor Core？</summary>
+<p>FP16 只是数据类型。换成 FP16 不会自动产生矩阵乘加指令。通常从 cuBLAS、CUTLASS 或 WMMA 学起。然后检查 profiler 的 Tensor 指令指标，或检查生成的机器码。不要用耗时下降单独证明硬件路径。</p>
+<p>Tensor Core 接口还有对齐和整块尺寸要求。边界需要填充、保护或选择其他 kernel。WMMA 调用必须由整个 warp 在一致控制流中执行。</p>
+<p>TF32 通常从 FP32 数据读取，内部乘法精度降低，使用 FP32 累加。它不是本页的存储 dtype。GA10x 不具备 A100 那样的 FP64 Tensor Core 加速。不要把所有 Ampere 芯片视为完全相同。</p>
+<p class="small">依据：<a href="https://docs.nvidia.com/cuda/archive/12.6.0/cuda-c-programming-guide/index.html#warp-matrix-functions">CUDA 12.6 WMMA 文档</a>；<a href="https://images.nvidia.com/aem-dam/en-zz/Solutions/geforce/ampere/pdf/NVIDIA-ampere-GA102-GPU-Architecture-Whitepaper-V1.pdf">NVIDIA GA10x 白皮书，第 26 页</a>。</p>
+</details>
+</section>
+<section id="dtype" role="tabpanel" aria-labelledby="tab-dtype" hidden>
+<h2>dtype：数据类型。存储精度与计算精度可以不同。</h2>
+<p>FP32 是 32 位浮点数。FP16 是 16 位浮点数。BF16 是另一种 16 位浮点数。混合精度是用不同类型完成存储与计算。</p>
+<table><thead><tr><th>类型</th><th>每元素</th><th>最大有限正数</th><th>1 附近的间隔</th></tr></thead><tbody>
+<tr><td>FP32</td><td>4 字节</td><td>约 3.403×10³⁸</td><td>2⁻²³ ≈ 0.000000119</td></tr>
+<tr><td>FP16</td><td>2 字节</td><td>65504</td><td>2⁻¹⁰ ≈ 0.000977</td></tr>
+<tr><td>BF16</td><td>2 字节</td><td>约 3.390×10³⁸</td><td>2⁻⁷ ≈ 0.0078125</td></tr></tbody></table>
+<p class="small muted">范围回答“多大的数能存”。精度回答“相近的数能否区分”。间隔随数的大小变化。BF16 与 FP32 的指数范围相近，精度较低。</p>
+<div class="controls">
+<label>输入行<select id="precision-case"><option value="hand">手算 [1,2,3,4]</option><option value="close">相近值 [1000,1000.1,1000.2,1000.3]</option><option value="constant">常数 [7,7,7,7]</option><option value="extreme">极端有限值 ±60000</option><option value="overflow">转换溢出 ±70000</option><option value="wide">长行：4096 个数</option></select></label>
+<label>输入 / 输出存储<select id="storage"><option value="fp32">FP32</option><option value="fp16">FP16</option><option value="bf16">BF16</option></select></label>
+<label>统计量与算术<select id="arithmetic"><option value="fp32">FP32</option><option value="same">与存储相同（反例）</option></select></label>
+<label>ε（eps）<select id="eps"><option value="0.00001">0.00001</option><option value="0.001">0.001</option><option value="0">0：观察常数行除零</option></select></label>
+</div>
+<div class="two"><div>
+<h3>先存下来：数值会移动到可表示的位置</h3>
+<div class="bits" aria-label="所选类型的位数分配"><span class="sign">符号 1</span><span class="exp" id="exp-bits">指数 8</span><span class="mant" id="mant-bits">小数 23</span></div>
+<div class="legend"><span><i></i>原 FP32 输入 ○</span><span><i class="stored"></i>存储后的输入 □</span></div>
+<div class="plot" id="precision-plot" role="img" aria-label="前四个元素在共同数轴上的存储舍入位移"></div>
+<p class="small muted" id="precision-axis"></p>
+<table><thead><tr><th>j</th><th>原输入</th><th>存储值</th><th>输出 y</th></tr></thead><tbody id="precision-table"></tbody></table>
+</div><div class="field">
+<h3>再算 LayerNorm</h3>
+<p class="formula">μ = Σx / N<br>v = Σ(x−μ)² / N<br>yⱼ = γⱼ × (xⱼ−μ) / √(v+ε) + βⱼ</p>
+<p class="small">μ 是均值。v 是方差。ε 是分母中的小常量。γ 是每列的缩放系数。β 是每列的平移量。本实验设 γ=1，β=0。方差除以 N。</p>
+<div id="precision-results" aria-live="polite"></div>
+<p class="note" id="precision-lesson"></p>
+</div></div>
+<details><summary>再看一层：这些误差分别来自哪里？</summary>
+<p>“同输入误差”：与存储后的输入做 double 参考比较。它包含计算与输出舍入。“原输入误差”：与转换前的 FP32 输入做 double 参考比较。它还包含输入舍入。两个数不能简单相减来分解误差。</p>
+<p>常见实现：FP16/BF16 读取 → 转 FP32 → 计算均值、方差和归一化 → 转回输出 dtype。γ/β 的允许 dtype 也需要接口约定。本页只用精确可表示的 1 和 0。</p>
+<p>FP32 统计量不会恢复输入已丢失的差值，也不能保证所有有限输入都安全。极大数的平方仍可能使 FP32 溢出。ε 不能修复输入溢出。</p>
+<p>FP16 的最小正常正数约为 6.10×10⁻⁵。1e-5 更小，但仍可作为次正规数存储。次正规数是接近零时降低有效精度的数。不要直接认定 FP16 的 1e-5 等于 0。实际 GPU 指令是否保留这些数，需要另行核实。</p>
+<p>本页每次算术都模拟舍入，并使用从左到右的求和。真实 CUDA 使用并行归约；FMA、rsqrt 和次正规数处理也可能不同。低精度算术是教学反例，不代表 PyTorch 的实际 LayerNorm 路径。</p>
+<p class="small">依据：<a href="https://raw.githubusercontent.com/pytorch/pytorch/v2.8.0/aten/src/ATen/AccumulateType.h">PyTorch v2.8.0 累加类型</a>。CUDA 的 Half、BFloat16 和 float 在这里对应 float 累加。</p>
+</details>
+</section>
+<section id="shape" role="tabpanel" aria-labelledby="tab-shape" hidden>
+<h2>shape：张量的形状。先明确“哪一行”与“哪一列”。</h2>
+<p>当前接口为 [M,N]：M 行，每行 N 列。连续 row-major 表示同一行的元素在内存中相邻。一行交给一个 block（线程块）。当前 block 固定为 1024 个线程。</p>
+<div class="controls">
+<label>输入 shape<select id="shape-select"><option value="64,1024">[64,1024]</option><option value="64,2048">[64,2048]</option><option value="3,33">[3,33]</option><option value="2,4096">[2,4096]</option></select></label>
+<label>线程方案<select id="block-select"><option value="1024">1024：当前实现</option><option value="256">256：只模拟分工</option><option value="128">128：只模拟分工</option><option value="32">32：只模拟分工</option></select></label>
+<label>观察第几个 warp<select id="warp-select"></select></label>
+<button id="shape-next" class="primary">下一轮读取</button><button id="shape-play">播放这行读取</button>
+</div>
+<div class="two"><div>
+<p id="shape-summary" aria-live="polite"></p>
+<div class="lanes" id="lanes" role="img" aria-label="一个warp的32个线程，显示本轮读取的列索引"></div>
+<p class="small">每格上方：线程 tid。每格下方：读取列 col，或“填 0”。颜色只表示本轮有无数据。所有线程都继续参加均值和方差的归约。</p>
+<p id="shape-detail" class="note" aria-live="polite"></p>
+</div><div>
+<pre class="threadcode">// B = blockDim.x；N = hidden_size
+float sum = 0;
+for (int col = tid; col &lt; N; col += B) {
+    sum += x[row * N + col];
+}
+// 即使没有数据，也用 sum=0 参加归约。
+// 不要在 full-mask shuffle 前提前 return。</pre>
+<p>均值与方差阶段：先在每个 warp 内归约，再把各 warp 的结果合并。完整 warp 是 32 个线程全部存在，并到达相同的 shuffle 调用。</p>
+<p>输出阶段使用同样的列步进。只有 col&lt;N 时才读写数据。没有数据的线程不会越界。</p>
+<p id="shape-evidence" class="small muted"></p>
+</div></div>
+<details><summary>再看一层：能运行各种宽度，是否就完成了泛化？</summary>
+<p>还需要明确边界。当前源码使用 float 指针和 row*N+col。它没有任意 stride 支持。stride 是沿某个维度走一步时，在内存中跨过的元素数。二维连续数组的 stride 为 [N,1]；转置或切片后可能改变。</p>
+<p>例如 [2,4096]、B=1024：tid=7 处理 7、1031、2055、3079。M=2 只有两个 block，不代表 GPU 已充分利用。换成更小 block 也不能仅凭分工图断定更快。</p>
+<p>PyTorch 的 normalized_shape 可以覆盖最后多个维度。例如 [2,3,4] 配 (3,4)，每组归一化 12 个元素；配 (4,)，每组归一化 4 个元素。连续数据可分别解释成 [2,12] 或 [6,4]。当前二维接口没有自动完成这种语义转换。</p>
+<p>扩展支持前，检查正维度、索引范围、布局、dtype、γ/β 长度、设备和 eps。为每个新分支添加测试；非法输入必须被拒绝，或按明确规则转换。</p>
+<p class="small">依据：<a href="https://docs.pytorch.org/docs/main/generated/torch.nn.LayerNorm.html">PyTorch LayerNorm API</a>；本仓库 layernorm.cu 和 tests/gpu_reference_test.cu。</p>
+</details>
+</section>
+<details><summary>业界做法：先选择合适的路径，再优化</summary>
+<p>分派（dispatch）是依据 dtype、宽度、对齐和布局选择 kernel。短行可考虑一个 warp 处理一行；较宽的行可用一个 block 内多个 warp 协作。超宽行可能需要分段。阈值要靠实际测试决定。</p>
+<p>PyTorch v2.8.0 的 CUDA LayerNorm 先按 dtype 分派。对连续、对齐、宽度满足向量化条件的输入采用融合路径；其他情况使用统计量 kernel 加输出 kernel。它使用 Welford 方法合并均值和方差。</p>
+<p>Triton 官方教程用带 mask 的读取保护尾部，转为 FP32 计算统计量，并融合输出。教程还按宽度选择 warp 数，并限制支持范围。教程不是“所有形状都自动支持”的承诺。</p>
+<p class="small">核实源码：<a href="https://github.com/pytorch/pytorch/blob/v2.8.0/aten/src/ATen/native/cuda/layer_norm_kernel.cu#L914-L976">PyTorch v2.8.0：输入假设与分派</a>；<a href="https://triton-lang.org/main/getting-started/tutorials/05-layer-norm.html">Triton LayerNorm 教程</a>。代码版本更新后，条件可能改变。</p>
+</details>
+<details><summary>动手：三个小步骤</summary>
+<ol><li>在“shape 与线程”选择 [3,33]。预测哪 33 个线程读数据。再切换为 32 线程模型，观察第二轮。</li><li>在“dtype 与精度”选择相近值。依次切换 FP32、FP16、BF16。保持统计量 FP32。比较存储值与两种误差。</li><li>选择 ±60000。使用 FP16 存储。将统计量从 FP32 改为“与存储相同”。检查方差是否有限。</li></ol>
+<p>数值脚本与复现命令见同目录 README.md。主线先完成 Python 接入。之后逐步增加 shape 检查与测试，再学混合精度。Tensor Core 放在独立 matmul 练习中学习。</p>
+</details>
+<footer>2026-10-06 · 基于起点 33c6061 的教学快照 · 中文表达参考 ASD-STE100 的短句、常用词和单动作步骤原则；不声称符合该英语标准认证。</footer>
+</main>
+<script id="numerical-model">
+const floatBuffer = new ArrayBuffer(4), floatView = new DataView(floatBuffer);
+function quantize(x, dtype) {
+  if(dtype==='fp32') return Math.fround(x);
+  if(dtype==='bf16') {
+    x=Math.fround(x); if(!Number.isFinite(x)) return x;
+    floatView.setFloat32(0,x,true); let bits=floatView.getUint32(0,true);
+    bits=(bits+0x7fff+((bits>>>16)&1))&0xffff0000;
+    floatView.setUint32(0,bits,true); return floatView.getFloat32(0,true);
+  }
+  if(dtype!=='fp16') throw new Error('unknown dtype');
+  if(!Number.isFinite(x)||x===0) return x;
+  const a=Math.abs(x); if(a>=65520) return Math.sign(x)*Infinity;
+  const step=2**Math.max(-24,Math.floor(Math.log2(a))-10);
+  const units=a/step, lower=Math.floor(units), fraction=units-lower;
+  const rounded= fraction>0.5 || (fraction===0.5 && lower%2!==0) ? lower+1 : lower;
+  return Math.sign(x)*rounded*step;
+}
+function layerNorm(row,storage,arithmetic,eps) {
+  const x=row.map(v=>quantize(v,storage)), q=v=>quantize(v,arithmetic), n=q(x.length);
+  let sum=q(0); for(const v of x) sum=q(sum+q(v)); const mean=q(sum/n);
+  sum=q(0); for(const v of x) { const d=q(q(v)-mean); sum=q(sum+q(d*d)); }
+  const variance=q(sum/n), denominator=q(Math.sqrt(q(variance+q(eps))));
+  const output=x.map(v=>quantize(q(q(q(v)-mean)/denominator),storage));
+  return {input:x,mean,variance,denominator,output,storedEps:q(eps)};
+}
+function reference(row,eps) {
+  const mean=row.reduce((s,x)=>s+x,0)/row.length;
+  const variance=row.reduce((s,x)=>s+(x-mean)**2,0)/row.length;
+  return row.map(x=>(x-mean)/Math.sqrt(variance+eps));
+}
+function maxError(a,b) {
+  if(!a.concat(b).every(Number.isFinite)) return NaN;
+  return Math.max(...a.map((v,i)=>Math.abs(v-b[i])));
+}
+function threadColumns(tid,width,block) {
+  const cols=[]; for(let col=tid;col<width;col+=block)cols.push(col); return cols;
+}
+const matrixA=[[1,2],[3,4]], matrixB=[[5,6],[7,8]];
+function matmulStep(i,j,k) { let sum=0; for(let s=0;s<=k;s++) sum+=matrixA[i][s]*matrixB[s][j]; return sum; }
+</script>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const fmt=x=>Number.isFinite(x)?(Math.abs(x)!==0&&(Math.abs(x)<1e-4||Math.abs(x)>=1e6)?x.toExponential(5):Number(x.toPrecision(7)).toString()):String(x);
+let matrixK=-1, matrixTimer=null, shapeTimer=null, round=0;
+function stopAnimations(){clearTimeout(matrixTimer);clearTimeout(shapeTimer);matrixTimer=null;shapeTimer=null;byId('matrix-play').disabled=false;byId('shape-play').disabled=false;}
+function activateTab(id){stopAnimations();document.querySelectorAll('[role=tab]').forEach(b=>{const on=b.getAttribute('aria-controls')===id;b.setAttribute('aria-selected',on);byId(b.getAttribute('aria-controls')).hidden=!on;});}
+const tabs=Array.from(document.querySelectorAll('[role=tab]'));
+tabs.forEach((b,i)=>{b.addEventListener('click',()=>activateTab(b.getAttribute('aria-controls')));b.addEventListener('keydown',e=>{if(['ArrowRight','ArrowLeft','Home','End'].includes(e.key)){e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length;tabs[n].focus();activateTab(tabs[n].getAttribute('aria-controls'));}});});
+function renderMatrix(){
+  const [i,j]=byId('matrix-cell').value.split(',').map(Number);
+  [['matrix-a',matrixA,(r,c)=>r===i&&c===matrixK],['matrix-b',matrixB,(r,c)=>r===matrixK&&c===j],['matrix-d',matrixA.map((row,r)=>row.map((_,c)=>matmulStep(r,c,matrixK))),(r,c)=>r===i&&c===j]].forEach(([id,data,hot])=>{
+    byId(id).innerHTML=data.map((row,r)=>row.map((v,c)=>`<div class="cell num ${hot(r,c)?'hot':''}">${v}</div>`).join('')).join('');
+  });
+  byId('matrix-formula').textContent=matrixK<0?`D[${i},${j}] = 0`:`D[${i},${j}] = ${Array.from({length:matrixK+1},(_,k)=>`${matrixA[i][k]}×${matrixB[k][j]}`).join(' + ')} = ${matmulStep(i,j,matrixK)}`;
+  byId('matrix-progress').textContent=`已累加 ${matrixK+1} / 2 项。每个输出是 A 的一行与 B 的一列的点积。`;
+  byId('matrix-next').disabled=matrixK===1;
+}
+byId('matrix-cell').addEventListener('change',renderMatrix);
+byId('matrix-next').addEventListener('click',()=>{stopAnimations();matrixK=Math.min(1,matrixK+1);renderMatrix();});
+byId('matrix-reset').addEventListener('click',()=>{stopAnimations();matrixK=-1;renderMatrix();});
+byId('matrix-play').addEventListener('click',()=>{stopAnimations();matrixK=-1;renderMatrix();byId('matrix-play').disabled=true;const tick=()=>{matrixK++;renderMatrix();if(matrixK<1)matrixTimer=setTimeout(tick,800);else{matrixTimer=null;byId('matrix-play').disabled=false;}};matrixTimer=setTimeout(tick,400);});
+const precisionCases={hand:[1,2,3,4],close:[1000,1000.1,1000.2,1000.3],constant:[7,7,7,7],extreme:[60000,-60000,60000,-60000],overflow:[70000,-70000,70000,-70000],wide:Array.from({length:4096},(_,j)=>(j%17-8)/8)};
+for(let j=0;j<4;j++){const y=24+j*42;const track=document.createElement('div');track.className='track';track.style.top=y+'px';const label=document.createElement('span');label.className='rowlabel';label.style.top=(y-10)+'px';label.textContent='j='+j;byId('precision-plot').append(track,label);['original','stored'].forEach(kind=>{const mark=document.createElement('span');mark.id=`dot-${kind}-${j}`;mark.className='dot '+kind;mark.style.top=y+'px';byId('precision-plot').append(mark);});}
+['left','right'].forEach(side=>{const x=document.createElement('span');x.id='axis-'+side;x.className='axis-end '+side;byId('precision-plot').append(x);});
+function renderPrecision(){
+  const original=precisionCases[byId('precision-case').value].map(Math.fround), storage=byId('storage').value, arithmetic=byId('arithmetic').value==='same'?storage:'fp32', eps=Number(byId('eps').value), r=layerNorm(original,storage,arithmetic,eps);
+  const exp=storage==='fp16'?5:8, mant=storage==='fp32'?23:storage==='fp16'?10:7;
+  byId('exp-bits').textContent=`指数 ${exp}`;byId('exp-bits').style.flex=exp;byId('mant-bits').textContent=`小数 ${mant}`;byId('mant-bits').style.flex=mant;
+  const shown=original.slice(0,4), stored=r.input.slice(0,4), finite=shown.concat(stored).filter(Number.isFinite);
+  let min=Math.min(...finite), max=Math.max(...finite), pad=(max-min)*.12 || Math.max(0.01,Math.abs(min)*.001);min-=pad;max+=pad;
+  for(let j=0;j<4;j++)[['original',shown[j]],['stored',stored[j]]].forEach(([kind,v])=>{const el=byId(`dot-${kind}-${j}`);el.hidden=!Number.isFinite(v);if(!el.hidden)el.style.left=(100*(v-min)/(max-min))+'%';});
+  byId('axis-left').textContent=fmt(min);byId('axis-right').textContent=fmt(max);byId('precision-axis').textContent=`横轴：输入数值。只画前 4 项；本行 N=${original.length}。非有限数不画在数轴上。`;
+  byId('precision-table').innerHTML=shown.map((v,j)=>`<tr><td>${j}</td><td class="num">${fmt(v)}</td><td class="num">${fmt(stored[j])}</td><td class="num">${fmt(r.output[j])}</td></tr>`).join('');
+  const same=maxError(r.output,reference(r.input,eps)), all=maxError(r.output,reference(original,eps)), isFinite=r.input.concat(r.output,[r.mean,r.variance,r.denominator]).every(Number.isFinite);
+  byId('precision-results').innerHTML=`<p class="formula">N = ${original.length}<br>μ = ${fmt(r.mean)}<br>v = ${fmt(r.variance)}<br>√(v+ε) = ${fmt(r.denominator)}<br>计算用 ε = ${fmt(r.storedEps)}</p><p class="small">输入/输出：${storage.toUpperCase()}；统计量：${arithmetic.toUpperCase()}。</p><p class="num small">同输入误差 = ${fmt(same)}<br>原输入误差 = ${fmt(all)}</p><p class="${isFinite?'small':'error'}">${isFinite?'统计量与输出有限。仍须检查误差。':'出现 NaN / Infinity。此结果不能通过数值验收。'}</p>`;
+  const caseName=byId('precision-case').value;
+  byId('precision-lesson').textContent=caseName==='hand'?`μ=(1+2+3+4)/4=2.5；v=(2.25+0.25+0.25+2.25)/4=1.25。第一项约为 −1.341635（ε=1e-5）。`:caseName==='close'?`观察存储值。BF16 可把四个输入都变成 1000。统计量即使用 FP32，也无法恢复被抹掉的差值。`:caseName==='constant'?`常数行的方差为 0。ε>0 且 γ=1、β=0 时输出为 0。将 ε 设为 0，观察 0/0。`:caseName==='extreme'?`60000 可存入 FP16；60000²=3.6×10⁹，超出 FP16 范围。试着改变统计量类型。`:caseName==='overflow'?`70000 超出 FP16 有限范围。输入转换就可能变成 Infinity。增加 ε 不能修复它。`:`长行放大累加舍入。这个模型用顺序求和。真实 GPU 的树形归约可能给出不同误差。`;
+}
+['precision-case','storage','arithmetic','eps'].forEach(id=>byId(id).addEventListener('change',renderPrecision));
+function shapeValues(){const [m,n]=byId('shape-select').value.split(',').map(Number);const b=Number(byId('block-select').value);return {m,n,b,w:Number(byId('warp-select').value)||0,rounds:Math.ceil(n/b)};}
+function configureShape(){stopAnimations();const b=Number(byId('block-select').value);byId('warp-select').innerHTML=Array.from({length:b/32},(_,w)=>`<option value="${w}">${w}（tid ${w*32}…${w*32+31}）</option>`).join('');round=0;renderShape();}
+function renderShape(){const {m,n,b,w,rounds}=shapeValues();const start=round*b;byId('shape-summary').textContent=`${m} 行 → ${m} 个 block。每个 block 有 ${b} 个线程。当前第 ${round+1} / ${rounds} 轮；只展示 warp ${w}。`;
+  byId('lanes').innerHTML=Array.from({length:32},(_,lane)=>{const tid=w*32+lane,col=tid+start;return `<div class="lane ${col<n?'active':''}">t${tid}<em>${col<n?'c'+col:'填 0'}</em></div>`;}).join('');
+  byId('lanes').setAttribute('aria-label',Array.from({length:32},(_,lane)=>{const tid=w*32+lane,col=tid+start;return `线程${tid}：${col<n?'列'+col:'本轮贡献0'}`;}).join('；'));
+  const tid=w*32+7,cols=threadColumns(tid,n,b);byId('shape-detail').textContent=`例：tid=${tid} 处理列 ${cols.length?cols.join('、'):'（无）'}。当前总计 ${Math.min(b,Math.max(0,n-start))} 个线程读取数据；其余线程的本轮贡献为 0。`;
+  byId('shape-evidence').textContent=b===1024?(n===4096?'当前代码的步进路径可覆盖 [2,4096]。既有 21 组测试未包含此 shape；本页只验证分工模拟。':'既有 GPU 测试覆盖这个 shape。那是仓库历史验证，本页没有重新运行 GPU。'):'这是线程分工模型。它没有修改或运行 CUDA kernel，也不能预测性能。';
+  byId('shape-next').textContent=round===rounds-1?'回到第一轮':'下一轮读取';
+}
+['shape-select','block-select'].forEach(id=>byId(id).addEventListener('change',configureShape));
+byId('warp-select').addEventListener('change',()=>{stopAnimations();renderShape();});
+byId('shape-next').addEventListener('click',()=>{stopAnimations();round=(round+1)%shapeValues().rounds;renderShape();});
+byId('shape-play').addEventListener('click',()=>{stopAnimations();round=0;renderShape();byId('shape-play').disabled=true;const tick=()=>{if(round+1<shapeValues().rounds){round++;renderShape();shapeTimer=setTimeout(tick,220);}else{shapeTimer=null;byId('shape-play').disabled=false;}};shapeTimer=setTimeout(tick,600);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAnimations();});
+renderMatrix();renderPrecision();configureShape();
+</script>
+</body></html>

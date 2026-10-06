@@ -1,0 +1,58 @@
+CPU SIMULATION: scalar sequential reduction; gamma=1, beta=0, eps=1e-5
+Storage = input/output; arithmetic = every operation + statistics.
+err_same: binary64 reference after input cast; err_original: before cast.
+NONFINITE_STATS is an observation, never a numerical PASS. No GPU timing.
+
+case                     in/out  arith          mean     variance     err_same err_original status
+hand4                    fp32    fp32            2.5         1.25   4.5653e-08   4.5653e-08 FINITE
+hand4                    fp16    fp32            2.5         1.25  0.000161455  0.000161455 FINITE
+hand4                    fp16    fp16            2.5         1.25  0.000161455  0.000161455 FINITE
+hand4                    bf16    fp32            2.5         1.25   0.00211458   0.00211458 FINITE
+hand4                    bf16    bf16            2.5         1.25   0.00211458   0.00211458 FINITE
+constant33               fp32    fp32              7            0            0            0 FINITE
+constant33               fp16    fp32              7            0            0            0 FINITE
+constant33               fp16    fp16              7            0            0            0 FINITE
+constant33               bf16    fp32              7            0            0            0 FINITE
+constant33               bf16    bf16              7            0            0            0 FINITE
+close4                   fp32    fp32        1000.15  0.012500001  0.000272952  0.000272952 FINITE
+close4                   fp16    fp32       1000.125     0.046875  0.000420773      1.02435 FINITE
+close4                   fp16    fp16           1000       0.0625     0.577289      1.34105 FINITE
+close4                   bf16    fp32           1000            0            0      1.34105 FINITE
+close4                   bf16    bf16           1000            0            0      1.34105 FINITE
+tail33                   fp32    fp32              0      0.15625  6.84495e-08  6.84495e-08 FINITE
+tail33                   fp16    fp32              0      0.15625  0.000222151  0.000222151 FINITE
+tail33                   fp16    fp16              0      0.15625  0.000222151  0.000222151 FINITE
+tail33                   bf16    fp32              0      0.15625   0.00296324   0.00296324 FINITE
+tail33                   bf16    bf16              0   0.15332031    0.0204743    0.0204743 FINITE
+width1024                fp32    fp32   -0.0031738281   0.37617815  4.16996e-06  4.16996e-06 FINITE
+width1024                fp16    fp32   -0.0031738281   0.37617815  0.000442589  0.000442589 FINITE
+width1024                fp16    fp16   -0.0031738281   0.37475586   0.00269627   0.00269627 FINITE
+width1024                bf16    fp32   -0.0031738281   0.37617815   0.00277019   0.00277019 FINITE
+width1024                bf16    bf16   -0.0031738281         0.25     0.366954     0.366954 FINITE
+width2048                fp32    fp32   -0.0021972656   0.37508291  8.38738e-06  8.38738e-06 FINITE
+width2048                fp16    fp32   -0.0021972656   0.37508291  0.000348491  0.000348491 FINITE
+width2048                fp16    fp16   -0.0021972656   0.37792969   0.00648745   0.00648745 FINITE
+width2048                bf16    fp32   -0.0021972656   0.37508291   0.00361756   0.00361756 FINITE
+width2048                bf16    bf16   -0.0021972656        0.125      1.19175      1.19175 FINITE
+width4096                fp32    fp32   -0.00024414062   0.37485686   2.0822e-05   2.0822e-05 FINITE
+width4096                fp16    fp32   -0.00024414062   0.37485686  0.000270719  0.000270719 FINITE
+width4096                fp16    fp16   -0.00024414062   0.36035156    0.0331105    0.0331105 FINITE
+width4096                bf16    fp32   -0.00024414062   0.37485686   0.00302136   0.00302136 FINITE
+width4096                bf16    bf16   -0.00024414062       0.0625      2.36709      2.36709 FINITE
+extreme60000             fp32    fp32              0      3.6e+09  1.33227e-15  1.33227e-15 FINITE
+extreme60000             fp16    fp32              0      3.6e+09  1.33227e-15  1.33227e-15 FINITE
+extreme60000             fp16    fp16              0          inf            1            1 NONFINITE_STATS/INPUT/OUTPUT
+extreme60000             bf16    fp32              0 3.5884892e+09  1.33227e-15  1.33227e-15 FINITE
+extreme60000             bf16    bf16              0 3.5903242e+09  1.33227e-15  1.33227e-15 FINITE
+cast70000                fp32    fp32              0 4.8999997e+09  9.99201e-16  9.99201e-16 FINITE
+cast70000                fp16    fp32            nan          nan          nan          nan NONFINITE_STATS/INPUT/OUTPUT
+cast70000                fp16    fp16            nan          nan          nan          nan NONFINITE_STATS/INPUT/OUTPUT
+cast70000                bf16    fp32              0 4.9201807e+09  9.99201e-16  9.99201e-16 FINITE
+cast70000                bf16    bf16              0 4.9325015e+09  9.99201e-16  9.99201e-16 FINITE
+fp32_square_overflow     fp32    fp32              0          inf            1            1 NONFINITE_STATS/INPUT/OUTPUT
+fp32_square_overflow     fp16    fp32            nan          nan          nan          nan NONFINITE_STATS/INPUT/OUTPUT
+fp32_square_overflow     fp16    fp16            nan          nan          nan          nan NONFINITE_STATS/INPUT/OUTPUT
+fp32_square_overflow     bf16    fp32              0          inf            1            1 NONFINITE_STATS/INPUT/OUTPUT
+fp32_square_overflow     bf16    bf16              0          inf            1            1 NONFINITE_STATS/INPUT/OUTPUT
+
+FINITE does not assert accuracy. Inspect both errors and the stored input.

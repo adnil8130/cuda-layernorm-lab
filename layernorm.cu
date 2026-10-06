@@ -9,7 +9,7 @@
 
 const int BATCH_SIZE = 64;
 const int HIDDEN_SIZE = 1024;
-constexpr size_t BLOCK_SIZE = 128;
+constexpr size_t BLOCK_SIZE = 1024;
 constexpr size_t MAX_WARP_PER_BLOCK =32;
 static_assert(BLOCK_SIZE > 0 && BLOCK_SIZE <= 1024 && BLOCK_SIZE % 32 == 0,
               "Full-mask reduction requires 1..1024 threads and complete 32-thread warps.");
@@ -206,6 +206,7 @@ int main(int argc, char** argv) {
     cudaCheck(cudaMemcpy(gamma_device, gamma_cpu, HIDDEN_SIZE * sizeof(float), cudaMemcpyHostToDevice));
     cudaCheck(cudaMemcpy(beta_device, beta_cpu, HIDDEN_SIZE * sizeof(float), cudaMemcpyHostToDevice));
 
+    printf("[launch]: grid=%d, block=%zu\n", BATCH_SIZE, BLOCK_SIZE);
     float total_time_1 = TIME_RECORD(REPEAT_TIMES, ([&]{call_layernorm_v1(input_device, output_device, mean_device, variance_device, gamma_device, beta_device, BATCH_SIZE, HIDDEN_SIZE);}));
     printf("[layernorm_kernel1]: total_time_1 = %f ms\n", total_time_1 / REPEAT_TIMES);
     float* output = (float*)malloc(sizeof(float) * BATCH_SIZE * HIDDEN_SIZE);
@@ -214,6 +215,9 @@ int main(int argc, char** argv) {
     cudaCheck(cudaDeviceSynchronize());
     passed = verify_matrix(output, output_cpu, BATCH_SIZE * HIDDEN_SIZE);
     printf("[CPU vs GPU]: %s\n", passed ? "PASS" : "FAIL");
+    if (passed && total_time_1 > 0.0f)
+        printf("[demo speedup, resident data]: %.2fx (CPU/GPU; excludes H2D/D2H)\n",
+               total_time_h / total_time_1);
     free(output);
     cudaCheck(cudaFree(input_device)); cudaCheck(cudaFree(mean_device));
     cudaCheck(cudaFree(variance_device)); cudaCheck(cudaFree(output_device));

@@ -2,6 +2,8 @@
 
 日期：2026-10-06。起点为 `f292d66`（昨天原样保存的 GPU 草稿）。第 2 项详细工具链讲解、第 3 项成熟实现对比、第 4 项 PyTorch/pybind 环境，留待本项 review 后继续。
 
+本文件保存初版修复和 BLOCK_SIZE=128 的历史结果；当前源码已按用户要求改为 1024。最新测量及 sum 对照见 [BLOCK_SIZE_COMPARISON.md](BLOCK_SIZE_COMPARISON.md)。
+
 ## 实际执行过程
 
 1. 检查分支、工作区、源码、nvcc 和 GPU。分支为 `codex/layernorm-cpu`，开始时工作区干净。
@@ -21,7 +23,7 @@
 | 原子加读取旧统计量，重复调用继续累加 | 每行一个写入者，使用 `mean[row] = ...`、`variance[row] = ...` | 不需要 cudaMemset，每次调用独立 |
 | 方差在 shuffle 过程中才计算平方差，并读取均值总和 | 每线程先计算 `(x - mean)²`，再做纯求和归约 | 实现正确方差公式 |
 | 方差 shared 写入与跨 warp 读取间缺同步 | 补 `__syncthreads()` | 消除 shared 读写竞争 |
-| 输出对已经求平均的统计量再除 N | 输出直接使用 mean、variance | 统计量含义统一 |
+| 原版输出按总和除 N；修复后统计量改为直接存均值/方差 | 对应调整 output，去掉除 N | 这是配套修改，原输出除 N 本身不是独立错误 |
 | block 线程数等于 N | 固定 128 线程，col += blockDim.x | 支持 N=1 和 N>1024 |
 | CPU float 顺序累加失真 | double 局部累加，最终写回 float | CPU 对照组准确，统计缓冲区不用预清零 |
 | 忽略校验 bool 返回值 | FAIL 返回退出码 1 | 脚本能够发现数值失败 |

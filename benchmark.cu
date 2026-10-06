@@ -1,3 +1,4 @@
+// Reuse the actual CPU function and kernels; this file supplies the benchmark main.
 #define main layernorm_demo_main
 #include "layernorm.cu"
 #undef main
@@ -94,12 +95,16 @@ int main() {
     cudaDeviceProp prop;
     cudaCheck(cudaGetDeviceProperties(&prop, 0));
     printf("GPU: %s, compute capability %d.%d\n", prop.name, prop.major, prop.minor);
+    printf("Block size: %zu threads; %zu warps per block\n", BLOCK_SIZE, BLOCK_SIZE / 32);
     printf("FP32 input/output; CPU single-thread double accumulation; GPU FP32 accumulation\n");
     printf("Seed=20261006; warmup=20; rounds=5; resident repeats=200; transfer repeats=20\n");
     FILE* csv = fopen("benchmark.csv", "w");
     if (!csv) { fprintf(stderr, "Cannot write benchmark.csv\n"); return 1; }
     fprintf(csv, "rows,width,round,cpu_ms,gpu_resident_ms,gpu_with_copies_ms,status\n");
-    const bool passed = benchmark_shape(64, 1024, csv) && benchmark_shape(64, 2048, csv);
+    // Follow the shape edited in layernorm.cu, then retain the 2048-column comparison.
+    bool passed = benchmark_shape(BATCH_SIZE, HIDDEN_SIZE, csv);
+    if (passed && HIDDEN_SIZE != 2048)
+        passed = benchmark_shape(BATCH_SIZE, 2048, csv);
     fclose(csv);
     printf("Benchmark: %s; raw samples: benchmark.csv\n", passed ? "PASS" : "FAIL");
     return passed ? 0 : 1;

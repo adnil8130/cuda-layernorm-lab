@@ -207,7 +207,7 @@ void call_layernorm_v2(float* input_device, float* output_device, float* mean_de
 
 // Fixed-width fast path. Each thread keeps its columns across the two
 // reductions; the centered variance and all three outputs match v2.
-template<int Threads, int Width>
+template<int Threads, int Width, bool Vector=false, bool Expand=false>
 __global__ void cached_layernorm(float* x,float* y,float* mean,float* var,
                                  float* gamma,float* beta) {
     __shared__ float scratch[Threads/32], mu, inv;
@@ -215,9 +215,14 @@ __global__ void cached_layernorm(float* x,float* y,float* mean,float* var,
     const size_t base=size_t(blockIdx.x)*Width;
     constexpr int Count=Width/Threads;
     float values[Count], sum=0;
-    for(int i=0;i<Count;i++){
-        values[i]=x[base+tid+i*Threads];
-        sum+=values[i];
+    if(Vector){
+        const float4 packed=reinterpret_cast<const float4*>(x+base)[tid];
+        values[0]=packed.x;values[1]=packed.y;values[2]=packed.z;values[3]=packed.w;
+        for(int i=0;i<Count;i++) sum+=values[i];
+    } else {
+        for(int i=0;i<Count;i++){
+            values[i]=x[base+tid+i*Threads];sum+=values[i];
+        }
     }
     float total=layernorm_block_sum(sum,scratch);
     if(tid==0){mu=total/Width;mean[blockIdx.x]=mu;}
@@ -228,7 +233,7 @@ __global__ void cached_layernorm(float* x,float* y,float* mean,float* var,
     if(tid==0){float variance=total/Width;var[blockIdx.x]=variance;inv=rsqrtf(variance+EPSILON);}
     __syncthreads();
     for(int i=0;i<Count;i++){
-        const int col=tid+i*Threads;
+        const int col=Vector ? 4*tid+i : tid+i*Threads;
         y[base+col]=gamma[col]*(values[i]-mu)*inv+beta[col];
     }
 }
@@ -243,6 +248,16 @@ void call_layernorm_tuned(float* x,float* y,float* m,float* v,float* g,float* b,
     else if(w==1024) cached_layernorm<512,1024><<<rows,512>>>(x,y,m,v,g,b);
     else if(w==2048) cached_layernorm<512,2048><<<rows,512>>>(x,y,m,v,g,b);
     else {call_layernorm_v2(x,y,m,v,g,b,rows,w);return;}
+    cudaCheck(cudaGetLastError());
+}
+
+void call_layernorm_vector(float* x,float* y,float* m,float* v,float* g,float* b,int rows,int w){
+    // A float4 covers four contiguous inputs. The row pitch is a multiple of 16.
+    if((reinterpret_cast<size_t>(x)%16)==0 && w==1024 && rows==4096)
+        cached_layernorm<256,1024,true><<<rows,256>>>(x,y,m,v,g,b);
+    else if((reinterpret_cast<size_t>(x)%16)==0 && w==2048)
+        cached_layernorm<512,2048,true><<<rows,512>>>(x,y,m,v,g,b);
+    else {call_layernorm_tuned(x,y,m,v,g,b,rows,w);return;}
     cudaCheck(cudaGetLastError());
 }
 

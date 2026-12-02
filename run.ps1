@@ -3,6 +3,7 @@ param(
     [ValidateSet('Debug','Release')][string]$Configuration = 'Debug',
     [switch]$Test,
     [switch]$Benchmark,
+    [switch]$Methods,
     [switch]$Random,
     [switch]$BuildOnly,
     [switch]$Baseline,
@@ -21,8 +22,8 @@ if (!$OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot "build\$Conf
 $outputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
 $modeName = $Mode.ToLowerInvariant()
-$sourcePath = if ($Benchmark) { Join-Path $PSScriptRoot 'benchmark.cu' } elseif ($Test) { Join-Path $PSScriptRoot "tests\${modeName}_reference_test.cu" } else { Join-Path $PSScriptRoot 'layernorm.cu' }
-$exeName = if ($Benchmark) { 'layernorm_benchmark.exe' } elseif ($Test) { "layernorm_${modeName}_test.exe" } else { "layernorm_${modeName}.exe" }
+$sourcePath = if ($Methods) { Join-Path $PSScriptRoot 'method_benchmark.cu' } elseif ($Benchmark) { Join-Path $PSScriptRoot 'benchmark.cu' } elseif ($Test) { Join-Path $PSScriptRoot "tests\${modeName}_reference_test.cu" } else { Join-Path $PSScriptRoot 'layernorm.cu' }
+$exeName = if ($Methods) { 'method_benchmark.exe' } elseif ($Benchmark) { 'layernorm_benchmark.exe' } elseif ($Test) { "layernorm_${modeName}_test.exe" } else { "layernorm_${modeName}.exe" }
 $executablePath = Join-Path $outputDirectory $exeName
 $flags = if ($Configuration -eq 'Debug') { '-O0 -g -Xcompiler /Od' } else { '-O3 -lineinfo -Xcompiler /O2' }
 if ($Mode -eq 'CPU') { $flags += ' -DLAYERNORM_CPU_ONLY' }

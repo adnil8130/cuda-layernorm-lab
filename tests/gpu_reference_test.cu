@@ -122,8 +122,9 @@ static bool run_suite(const char* version, LayerNormLauncher launch) {
 int main() {
     // Both versions use identical seeded inputs, shapes and independent double
     // references. Keep every repeated-call/statistics check for each launcher.
+    if (!run_suite("candidate", call_layernorm_tuned)) return 1;
     if (!run_suite("v1", call_layernorm_v1)) return 1;
     if (!run_suite("v2", call_layernorm_v2)) return 1;
-    printf("PASS: both versions; 42 GPU cases; 126 layernorm calls\n");
+    printf("PASS: three versions; 63 GPU cases; 189 layernorm calls\n");
     return 0;
 }

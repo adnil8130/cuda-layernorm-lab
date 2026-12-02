@@ -11,6 +11,15 @@ static double median(std::vector<double> values) {
     return values[values.size() / 2];
 }
 
+using LayernormCall = void (*)(float*, float*, float*, float*, float*, float*, int, int);
+
+struct BenchmarkImplementation {
+    const char* name;
+    LayernormCall launch;
+    std::vector<double> resident_ms;
+    std::vector<double> transfer_ms;
+};
+
 static bool benchmark_shape(int rows, int width, FILE* csv) {
     const size_t count = size_t(rows) * width;
     const size_t matrix_bytes = count * sizeof(float);
@@ -38,52 +47,89 @@ static bool benchmark_shape(int rows, int width, FILE* csv) {
         cudaCheck(cudaMemcpy(dg, gamma.data(), affine_bytes, cudaMemcpyHostToDevice));
         cudaCheck(cudaMemcpy(db, beta.data(), affine_bytes, cudaMemcpyHostToDevice));
     };
-    auto gpu_call = [&] { call_layernorm_v1(dx, dy, dm, dv, dg, db, rows, width); };
+    BenchmarkImplementation implementations[] = {
+        {"v1_three_kernel", call_layernorm_v1, {}, {}},
+        {"v2_fused", call_layernorm_v2, {}, {}}
+    };
+    auto gpu_call = [&](const BenchmarkImplementation& implementation) {
+        implementation.launch(dx, dy, dm, dv, dg, db, rows, width);
+    };
     upload();
-    for (int i = 0; i < warmups; ++i) { cpu_call(); gpu_call(); }
-    cudaCheck(cudaDeviceSynchronize());
-    cudaCheck(cudaMemcpy(gpu.data(), dy, matrix_bytes, cudaMemcpyDeviceToHost));
-    bool passed = verify_matrix(gpu.data(), cpu.data(), count);
+    for (int i = 0; i < warmups; ++i) cpu_call();
+    bool passed = true;
+    for (const auto& implementation : implementations) {
+        for (int i = 0; i < warmups; ++i) gpu_call(implementation);
+        cudaCheck(cudaDeviceSynchronize());
+        cudaCheck(cudaMemcpy(gpu.data(), dy, matrix_bytes, cudaMemcpyDeviceToHost));
+        const bool warmup_passed = verify_matrix(gpu.data(), cpu.data(), count);
+        printf("[%d,%d] implementation=%s warmup %s\n", rows, width,
+               implementation.name, warmup_passed ? "PASS" : "FAIL");
+        passed = passed && warmup_passed;
+    }
     cudaEvent_t start_event, stop_event;
     cudaCheck(cudaEventCreate(&start_event)); cudaCheck(cudaEventCreate(&stop_event));
-    std::vector<double> cpu_ms, gpu_ms, transfer_ms;
-    for (int round = 0; round < rounds && passed; ++round) {
-        const auto cpu_start = std::chrono::steady_clock::now();
-        for (int i = 0; i < repeats; ++i) cpu_call();
-        const auto cpu_stop = std::chrono::steady_clock::now();
-        const double cpu_average = std::chrono::duration<double, std::milli>(cpu_stop - cpu_start).count() / repeats;
-
-        // One event pair around the whole batch; allocation/copies/warmup are excluded.
+    std::vector<double> cpu_ms;
+    // Both measurements reuse these allocations and compare with this round's CPU output.
+    auto measure_gpu = [&](BenchmarkImplementation& implementation, int round, double cpu_average) {
+        // One event pair around the whole resident batch excludes copies/allocation/warmup.
         cudaCheck(cudaEventRecord(start_event));
-        for (int i = 0; i < repeats; ++i) gpu_call();
+        for (int i = 0; i < repeats; ++i) gpu_call(implementation);
         cudaCheck(cudaEventRecord(stop_event));
         cudaCheck(cudaEventSynchronize(stop_event));
         float elapsed_ms = 0;
         cudaCheck(cudaEventElapsedTime(&elapsed_ms, start_event, stop_event));
         const double gpu_average = elapsed_ms / repeats;
         cudaCheck(cudaMemcpy(gpu.data(), dy, matrix_bytes, cudaMemcpyDeviceToHost));
-        passed = verify_matrix(gpu.data(), cpu.data(), count);
+        const bool resident_passed = verify_matrix(gpu.data(), cpu.data(), count);
 
-        // Pageable host buffers; reupload x/gamma/beta and read back y every call.
-        // Device buffers are reused, so allocation is excluded here too.
+        // Pageable buffers: every call uploads x/gamma/beta and downloads y.
+        // Device allocations and CPU reference calculation stay outside the timer.
         const auto transfer_start = std::chrono::steady_clock::now();
         for (int i = 0; i < transfer_repeats; ++i) {
-            upload(); gpu_call();
+            upload(); gpu_call(implementation);
             cudaCheck(cudaMemcpy(gpu.data(), dy, matrix_bytes, cudaMemcpyDeviceToHost));
         }
         const auto transfer_stop = std::chrono::steady_clock::now();
         const double transfer_average = std::chrono::duration<double, std::milli>(transfer_stop - transfer_start).count() / transfer_repeats;
-        passed = passed && verify_matrix(gpu.data(), cpu.data(), count);
-        cpu_ms.push_back(cpu_average); gpu_ms.push_back(gpu_average); transfer_ms.push_back(transfer_average);
-        printf("[%d,%d] round=%d CPU=%.6f ms GPU_resident=%.6f ms GPU_with_copies=%.6f ms %s\n",
-               rows, width, round + 1, cpu_average, gpu_average, transfer_average, passed ? "PASS" : "FAIL");
-        fprintf(csv, "%d,%d,%d,%.9f,%.9f,%.9f,%s\n", rows, width, round + 1,
-                cpu_average, gpu_average, transfer_average, passed ? "PASS" : "FAIL");
+        const bool transfer_passed = verify_matrix(gpu.data(), cpu.data(), count);
+        const bool measurement_passed = resident_passed && transfer_passed;
+        implementation.resident_ms.push_back(gpu_average);
+        implementation.transfer_ms.push_back(transfer_average);
+        printf("[%d,%d] round=%d implementation=%s CPU=%.6f ms GPU_resident=%.6f ms GPU_with_copies=%.6f ms resident=%s copies=%s\n",
+               rows, width, round + 1, implementation.name, cpu_average, gpu_average,
+               transfer_average, resident_passed ? "PASS" : "FAIL", transfer_passed ? "PASS" : "FAIL");
+        fprintf(csv, "%d,%d,%d,%s,%.9f,%.9f,%.9f,%s\n", rows, width, round + 1,
+                implementation.name, cpu_average, gpu_average, transfer_average,
+                measurement_passed ? "PASS" : "FAIL");
+        return measurement_passed;
+    };
+    for (int round = 0; round < rounds && passed; ++round) {
+        const auto cpu_start = std::chrono::steady_clock::now();
+        for (int i = 0; i < repeats; ++i) cpu_call();
+        const auto cpu_stop = std::chrono::steady_clock::now();
+        const double cpu_average = std::chrono::duration<double, std::milli>(cpu_stop - cpu_start).count() / repeats;
+
+        cpu_ms.push_back(cpu_average);
+        // Sequential execution, reversing v1/v2 order every round to limit order bias.
+        for (int position = 0; position < 2; ++position) {
+            const int index = (round + position) % 2;
+            const bool implementation_passed = measure_gpu(implementations[index], round, cpu_average);
+            passed = passed && implementation_passed;
+        }
     }
     if (passed) {
-        const double cpu_median = median(cpu_ms), gpu_median = median(gpu_ms), transfer_median = median(transfer_ms);
-        printf("MEDIAN [%d,%d] CPU=%.6f ms GPU_resident=%.6f ms speedup=%.2fx GPU_with_copies=%.6f ms speedup=%.2fx\n",
-               rows, width, cpu_median, gpu_median, cpu_median / gpu_median, transfer_median, cpu_median / transfer_median);
+        const double cpu_median = median(cpu_ms);
+        for (const auto& implementation : implementations) {
+            const double gpu_median = median(implementation.resident_ms);
+            const double transfer_median = median(implementation.transfer_ms);
+            printf("MEDIAN [%d,%d] implementation=%s CPU=%.6f ms GPU_resident=%.6f ms GPU_with_copies=%.6f ms CPU/GPU_resident=%.2fx CPU/GPU_with_copies=%.2fx (auxiliary)\n",
+                   rows, width, implementation.name, cpu_median, gpu_median, transfer_median,
+                   cpu_median / gpu_median, cpu_median / transfer_median);
+        }
+        printf("V1/V2 [%d,%d] resident=%.3fx with_copies=%.3fx (ratios of five-round medians)\n",
+               rows, width,
+               median(implementations[0].resident_ms) / median(implementations[1].resident_ms),
+               median(implementations[0].transfer_ms) / median(implementations[1].transfer_ms));
     }
     cudaCheck(cudaEventDestroy(start_event)); cudaCheck(cudaEventDestroy(stop_event));
     cudaCheck(cudaFree(dx)); cudaCheck(cudaFree(dy)); cudaCheck(cudaFree(dm));
@@ -100,7 +146,7 @@ int main() {
     printf("Seed=20261006; warmup=20; rounds=5; resident repeats=200; transfer repeats=20\n");
     FILE* csv = fopen("benchmark.csv", "w");
     if (!csv) { fprintf(stderr, "Cannot write benchmark.csv\n"); return 1; }
-    fprintf(csv, "rows,width,round,cpu_ms,gpu_resident_ms,gpu_with_copies_ms,status\n");
+    fprintf(csv, "rows,width,round,implementation,cpu_ms,gpu_resident_ms,gpu_with_copies_ms,status\n");
     // Follow the shape edited in layernorm.cu, then retain the 2048-column comparison.
     bool passed = benchmark_shape(BATCH_SIZE, HIDDEN_SIZE, csv);
     if (passed && HIDDEN_SIZE != 2048)

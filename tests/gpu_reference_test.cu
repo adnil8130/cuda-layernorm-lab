@@ -6,12 +6,16 @@
 #include <vector>
 #include <random>
 
+using LayerNormLauncher = void (*)(float*, float*, float*, float*, float*, float*,
+                                   const int, const int);
+
 static bool close_to_reference(float actual, double expected) {
     return std::isfinite(actual) &&
            std::fabs(actual - expected) <= 1e-4 + 1e-4 * std::fabs(expected);
 }
 
-static bool run_case(int rows, int width, bool constant, bool sequential = false) {
+static bool run_case(const char* version, LayerNormLauncher launch,
+                     int rows, int width, bool constant, bool sequential = false) {
     const size_t count = size_t(rows) * width;
     std::vector<float> x(count), gamma(width), beta(width), cpu(count), gpu(count);
     std::vector<float> cpu_mean(rows), cpu_var(rows), gpu_mean(rows), gpu_var(rows);
@@ -42,8 +46,8 @@ static bool run_case(int rows, int width, bool constant, bool sequential = false
               gamma.data(), beta.data(), rows, width);
     for (size_t k = 0; k < count; ++k) {
         if (!close_to_reference(cpu[k], ref_output[k])) {
-            printf("FAIL CPU [%d,%d] index=%zu actual=%g reference=%.9g\n",
-                   rows, width, k, cpu[k], ref_output[k]);
+            printf("FAIL %s CPU [%d,%d] index=%zu actual=%g reference=%.9g\n",
+                   version, rows, width, k, cpu[k], ref_output[k]);
             return false;
         }
     }
@@ -64,7 +68,7 @@ static bool run_case(int rows, int width, bool constant, bool sequential = false
     bool passed = true;
     double max_abs = 0;
     for (int repeat = 0; repeat < 3 && passed; ++repeat) {
-        call_layernorm_v1(dx, dy, dm, dv, dg, db, rows, width);
+        launch(dx, dy, dm, dv, dg, db, rows, width);
         cudaCheck(cudaGetLastError());
         cudaCheck(cudaDeviceSynchronize());
         cudaCheck(cudaMemcpy(gpu.data(), dy, count * sizeof(float), cudaMemcpyDeviceToHost));
@@ -73,8 +77,8 @@ static bool run_case(int rows, int width, bool constant, bool sequential = false
         for (int i = 0; i < rows && passed; ++i) {
             if (!close_to_reference(gpu_mean[i], ref_mean[i]) ||
                 !close_to_reference(gpu_var[i], ref_var[i])) {
-                printf("FAIL GPU stats [%d,%d] repeat=%d row=%d mean=%g expected=%.9g var=%g expected=%.9g\n",
-                       rows, width, repeat, i, gpu_mean[i], ref_mean[i], gpu_var[i], ref_var[i]);
+                printf("FAIL %s GPU stats [%d,%d] repeat=%d row=%d mean=%g expected=%.9g var=%g expected=%.9g\n",
+                       version, rows, width, repeat, i, gpu_mean[i], ref_mean[i], gpu_var[i], ref_var[i]);
                 passed = false;
             }
         }
@@ -82,8 +86,8 @@ static bool run_case(int rows, int width, bool constant, bool sequential = false
             max_abs = std::max(max_abs, std::fabs(double(gpu[k]) - ref_output[k]));
             if (!close_to_reference(gpu[k], ref_output[k]) ||
                 !close_to_reference(gpu[k], cpu[k])) {
-                printf("FAIL GPU output [%d,%d] repeat=%d index=%zu actual=%g reference=%.9g CPU=%g\n",
-                       rows, width, repeat, k, gpu[k], ref_output[k], cpu[k]);
+                printf("FAIL %s GPU output [%d,%d] repeat=%d index=%zu actual=%g reference=%.9g CPU=%g\n",
+                       version, rows, width, repeat, k, gpu[k], ref_output[k], cpu[k]);
                 passed = false;
             }
         }
@@ -91,19 +95,35 @@ static bool run_case(int rows, int width, bool constant, bool sequential = false
     cudaCheck(cudaFree(dx)); cudaCheck(cudaFree(dy));
     cudaCheck(cudaFree(dm)); cudaCheck(cudaFree(dv));
     cudaCheck(cudaFree(dg)); cudaCheck(cudaFree(db));
-    if (passed) printf("PASS [%d,%d] %s: 3 calls, max_abs_vs_double=%.9g\n",
-                       rows, width, constant ? "constant" : (sequential ? "sequential" : "seeded random"), max_abs);
+    if (passed) printf("PASS %s [%d,%d] %s: 3 calls, max_abs_vs_double=%.9g\n",
+                       version, rows, width, constant ? "constant" : (sequential ? "sequential" : "seeded random"), max_abs);
     return passed;
 }
 
-int main() {
-    if (!run_case(2, 1024, false)) return 1;
+static bool run_suite(const char* version, LayerNormLauncher launch) {
+    int cases = 0;
+    auto check = [&](int rows, int width, bool constant, bool sequential = false) {
+        if (!run_case(version, launch, rows, width, constant, sequential)) return false;
+        ++cases;
+        return true;
+    };
+    if (!check(2, 1024, false)) return false;
     const int widths[] = {1, 31, 32, 33, 128, 1024, 1025, 2048};
     for (int width : widths) {
-        if (!run_case(3, width, false) || !run_case(3, width, true)) return 1;
+        if (!check(3, width, false) || !check(3, width, true)) return false;
     }
-    if (!run_case(64, 1024, false) || !run_case(64, 2048, false) ||
-        !run_case(64, 1024, false, true) || !run_case(64, 2048, false, true)) return 1;
-    printf("PASS: all 21 GPU cases; finite statistics/output; CPU and double reference; repeated calls\n");
+    if (!check(64, 1024, false) || !check(64, 2048, false) ||
+        !check(64, 1024, false, true) || !check(64, 2048, false, true)) return false;
+    printf("PASS %s: all %d GPU cases; finite statistics/output; CPU and double reference; repeated calls\n",
+           version, cases);
+    return true;
+}
+
+int main() {
+    // Both versions use identical seeded inputs, shapes and independent double
+    // references. Keep every repeated-call/statistics check for each launcher.
+    if (!run_suite("v1", call_layernorm_v1)) return 1;
+    if (!run_suite("v2", call_layernorm_v2)) return 1;
+    printf("PASS: both versions; 42 GPU cases; 126 layernorm calls\n");
     return 0;
 }

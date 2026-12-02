@@ -134,12 +134,87 @@ void call_layernorm_v1(float* input_device, float* output_device, float* mean_de
     cudaCheck(cudaGetLastError());
 }
 
+// Return the block sum in thread 0. All threads must call this helper.
+// Each warp contributes one shared-memory value, as in the original kernels.
+__device__ float layernorm_block_sum(float value, float* warp_sums) {
+    const int lane = threadIdx.x % warpSize;
+    const int warp = threadIdx.x / warpSize;
+    for (int offset = warpSize / 2; offset > 0; offset >>= 1)
+        value += __shfl_down_sync(0xffffffff, value, offset);
+    if (lane == 0) warp_sums[warp] = value;
+    __syncthreads();
+    if (warp == 0) {
+        value = lane < blockDim.x / warpSize ? warp_sums[lane] : 0.0f;
+        for (int offset = warpSize / 2; offset > 0; offset >>= 1)
+            value += __shfl_down_sync(0xffffffff, value, offset);
+    }
+    return value;
+}
+
+// v2 changes the launch boundary, not the statistics algorithm or thread count.
+// One block completes one row: mean -> centered variance -> affine output.
+__global__ void layernorm_fused_kernel(float* input_device, float* output_device,
+    float* mean_device, float* variance_device, float* gamma_device,
+    float* beta_device, const int batch_size, const int hidden_size) {
+    __shared__ float warp_sums[MAX_WARP_PER_BLOCK];
+    __shared__ float row_mean;
+    __shared__ float row_inv_std;
+    const int row = blockIdx.x;
+    const int tid = threadIdx.x;
+    if (row >= batch_size) return;  // Uniform for every thread in a block.
+    const size_t row_offset = size_t(row) * hidden_size;
+
+    float sum = 0.0f;
+    for (int col = tid; col < hidden_size; col += blockDim.x)
+        sum += input_device[row_offset + col];
+    const float total = layernorm_block_sum(sum, warp_sums);
+    if (tid == 0) {
+        row_mean = total / hidden_size;
+        mean_device[row] = row_mean;
+    }
+    // Publish the mean and finish reading the reduction scratch before reuse.
+    __syncthreads();
+
+    float squared_diff_sum = 0.0f;
+    for (int col = tid; col < hidden_size; col += blockDim.x) {
+        const float diff = input_device[row_offset + col] - row_mean;
+        squared_diff_sum += diff * diff;
+    }
+    const float squared_diff_total = layernorm_block_sum(squared_diff_sum, warp_sums);
+    if (tid == 0) {
+        const float variance = squared_diff_total / hidden_size;
+        variance_device[row] = variance;
+        row_inv_std = rsqrtf(variance + EPSILON);
+    }
+    // Every output thread needs the completed row statistics.
+    __syncthreads();
+
+    for (int col = tid; col < hidden_size; col += blockDim.x) {
+        const size_t index = row_offset + col;
+        output_device[index] = gamma_device[col] *
+            (input_device[index] - row_mean) * row_inv_std + beta_device[col];
+    }
+}
+
+void call_layernorm_v2(float* input_device, float* output_device, float* mean_device,
+    float* variance_device, float* gamma_device, float* beta_device,
+    const int batch_size, const int hidden_size) {
+    layernorm_fused_kernel<<<batch_size, BLOCK_SIZE>>>(input_device, output_device,
+        mean_device, variance_device, gamma_device, beta_device, batch_size, hidden_size);
+    cudaCheck(cudaGetLastError());
+}
+
 
 int main(int argc, char** argv) {
-    const bool random_input = argc == 2 && std::strcmp(argv[1], "--random") == 0;
-    if (argc > 1 && !random_input) {
-        fprintf(stderr, "Usage: layernorm_cpu.exe [--random]\n");
-        return 1;
+    bool random_input = false;
+    bool baseline = false;
+    for (int arg = 1; arg < argc; ++arg) {
+        if (std::strcmp(argv[arg], "--random") == 0) random_input = true;
+        else if (std::strcmp(argv[arg], "--baseline") == 0) baseline = true;
+        else {
+            fprintf(stderr, "Usage: layernorm.exe [--random] [--baseline]\n");
+            return 1;
+        }
     }
     // 分配 CPU 缓冲区；默认使用固定输入，--random 切换为随机输入。
     float* input_cpu = (float*)malloc(sizeof(float) * BATCH_SIZE * HIDDEN_SIZE);
@@ -206,9 +281,11 @@ int main(int argc, char** argv) {
     cudaCheck(cudaMemcpy(gamma_device, gamma_cpu, HIDDEN_SIZE * sizeof(float), cudaMemcpyHostToDevice));
     cudaCheck(cudaMemcpy(beta_device, beta_cpu, HIDDEN_SIZE * sizeof(float), cudaMemcpyHostToDevice));
 
-    printf("[launch]: grid=%d, block=%zu\n", BATCH_SIZE, BLOCK_SIZE);
-    float total_time_1 = TIME_RECORD(REPEAT_TIMES, ([&]{call_layernorm_v1(input_device, output_device, mean_device, variance_device, gamma_device, beta_device, BATCH_SIZE, HIDDEN_SIZE);}));
-    printf("[layernorm_kernel1]: total_time_1 = %f ms\n", total_time_1 / REPEAT_TIMES);
+    const auto gpu_call = baseline ? call_layernorm_v1 : call_layernorm_v2;
+    const char* implementation = baseline ? "v1_three_kernel" : "v2_fused";
+    printf("[launch]: implementation=%s, grid=%d, block=%zu\n", implementation, BATCH_SIZE, BLOCK_SIZE);
+    float total_time_1 = TIME_RECORD(REPEAT_TIMES, ([&]{gpu_call(input_device, output_device, mean_device, variance_device, gamma_device, beta_device, BATCH_SIZE, HIDDEN_SIZE);}));
+    printf("[layernorm_%s]: average_time = %f ms\n", implementation, total_time_1 / REPEAT_TIMES);
     float* output = (float*)malloc(sizeof(float) * BATCH_SIZE * HIDDEN_SIZE);
     if (!output) { fprintf(stderr, "GPU readback allocation failed\n"); exit(EXIT_FAILURE); }
     cudaCheck(cudaMemcpy(output, output_device, BATCH_SIZE * HIDDEN_SIZE * sizeof(float), cudaMemcpyDeviceToHost));

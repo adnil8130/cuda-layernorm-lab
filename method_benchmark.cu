@@ -5,6 +5,15 @@
 #undef main
 #include <vector>
 using Launch = decltype(&call_layernorm_v2);
+__global__ void copy4_kernel(const float4* x,float4* y,size_t count){
+    size_t i=size_t(blockIdx.x)*blockDim.x+threadIdx.x;
+    if(i<count)y[i]=x[i];
+}
+void copy_probe(float* x,float* y,float*,float*,float*,float*,int rows,int w){
+    size_t n=size_t(rows)*w/4;
+    copy4_kernel<<<(n+255)/256,256>>>((const float4*)x,(float4*)y,n);
+    cudaCheck(cudaGetLastError());
+}
 int main(int argc, char** argv) {
     const int rows = argc > 1 ? atoi(argv[1]) : 64;
     const int width = argc > 2 ? atoi(argv[2]) : 1024;
@@ -19,8 +28,11 @@ int main(int argc, char** argv) {
     cudaCheck(cudaMemcpy(x,host.data(),n*4,cudaMemcpyHostToDevice));
     cudaCheck(cudaMemcpy(g,host.data(),width*4,cudaMemcpyHostToDevice));
     cudaCheck(cudaMemset(b,0,width*4));
-    Launch launch[]={call_layernorm_tuned,call_layernorm_short};
-    if(argc>3){launch[atoi(argv[3])!=0](x,y,m,v,g,b,rows,width);cudaCheck(cudaDeviceSynchronize());return 0;}
+    Launch launch[]={call_layernorm_v2,call_layernorm_best};
+    if(argc>3 && std::strcmp(argv[3],"copy")==0){
+        if(width%4) return 1;
+        launch[0]=copy_probe;
+    } else if(argc>3){launch[atoi(argv[3])!=0](x,y,m,v,g,b,rows,width);cudaCheck(cudaDeviceSynchronize());return 0;}
     cudaGraphExec_t graphs[2];
     cudaStream_t stream; cudaCheck(cudaStreamCreate(&stream));
     for(int k=0;k<2;k++){

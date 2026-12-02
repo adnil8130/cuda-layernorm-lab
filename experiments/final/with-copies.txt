@@ -1,0 +1,41 @@
+benchmark.cu
+tmpxft_00009328_00000000-7_benchmark.cudafe1.cpp
+utils.cu
+tmpxft_00009328_00000000-11_utils.cudafe1.cpp
+  正在创建库 C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\methods\final\layernorm_benchmark.lib 和对象 C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\methods\final\layernorm_benchmark.exp
+Built: C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\methods\final\layernorm_benchmark.exe
+GPU: NVIDIA GeForce RTX 3070 Ti, compute capability 8.6
+Block size: 1024 threads; 32 warps per block
+FP32 input/output; CPU single-thread double accumulation; GPU FP32 accumulation
+Seed=20261006; warmup=20; rounds=5; resident repeats=200; transfer repeats=20
+[64,1024] implementation=v1_three_kernel warmup PASS
+[64,1024] implementation=optimized warmup PASS
+[64,1024] round=1 implementation=v1_three_kernel CPU=0.141624 ms GPU_resident=0.019569 ms GPU_with_copies=0.126735 ms resident=PASS copies=PASS
+[64,1024] round=1 implementation=optimized CPU=0.141624 ms GPU_resident=0.005884 ms GPU_with_copies=0.104660 ms resident=PASS copies=PASS
+[64,1024] round=2 implementation=optimized CPU=0.141717 ms GPU_resident=0.006426 ms GPU_with_copies=0.102995 ms resident=PASS copies=PASS
+[64,1024] round=2 implementation=v1_three_kernel CPU=0.141717 ms GPU_resident=0.017593 ms GPU_with_copies=0.115870 ms resident=PASS copies=PASS
+[64,1024] round=3 implementation=v1_three_kernel CPU=0.139807 ms GPU_resident=0.018316 ms GPU_with_copies=0.114655 ms resident=PASS copies=PASS
+[64,1024] round=3 implementation=optimized CPU=0.139807 ms GPU_resident=0.005739 ms GPU_with_copies=0.109365 ms resident=PASS copies=PASS
+[64,1024] round=4 implementation=optimized CPU=0.140443 ms GPU_resident=0.006678 ms GPU_with_copies=0.115065 ms resident=PASS copies=PASS
+[64,1024] round=4 implementation=v1_three_kernel CPU=0.140443 ms GPU_resident=0.020472 ms GPU_with_copies=0.116515 ms resident=PASS copies=PASS
+[64,1024] round=5 implementation=v1_three_kernel CPU=0.146564 ms GPU_resident=0.018098 ms GPU_with_copies=0.114815 ms resident=PASS copies=PASS
+[64,1024] round=5 implementation=optimized CPU=0.146564 ms GPU_resident=0.005711 ms GPU_with_copies=0.100845 ms resident=PASS copies=PASS
+MEDIAN [64,1024] implementation=v1_three_kernel CPU=0.141624 ms GPU_resident=0.018316 ms GPU_with_copies=0.115870 ms CPU/GPU_resident=7.73x CPU/GPU_with_copies=1.22x (auxiliary)
+MEDIAN [64,1024] implementation=optimized CPU=0.141624 ms GPU_resident=0.005884 ms GPU_with_copies=0.104660 ms CPU/GPU_resident=24.07x CPU/GPU_with_copies=1.35x (auxiliary)
+v1/optimized [64,1024] resident=3.113x with_copies=1.107x (ratios of five-round medians)
+[64,2048] implementation=v1_three_kernel warmup PASS
+[64,2048] implementation=optimized warmup PASS
+[64,2048] round=1 implementation=v1_three_kernel CPU=0.283317 ms GPU_resident=0.021877 ms GPU_with_copies=0.203190 ms resident=PASS copies=PASS
+[64,2048] round=1 implementation=optimized CPU=0.283317 ms GPU_resident=0.006497 ms GPU_with_copies=0.162230 ms resident=PASS copies=PASS
+[64,2048] round=2 implementation=optimized CPU=0.279125 ms GPU_resident=0.010422 ms GPU_with_copies=0.175355 ms resident=PASS copies=PASS
+[64,2048] round=2 implementation=v1_three_kernel CPU=0.279125 ms GPU_resident=0.021080 ms GPU_with_copies=0.177870 ms resident=PASS copies=PASS
+[64,2048] round=3 implementation=v1_three_kernel CPU=0.283004 ms GPU_resident=0.021646 ms GPU_with_copies=0.183755 ms resident=PASS copies=PASS
+[64,2048] round=3 implementation=optimized CPU=0.283004 ms GPU_resident=0.006831 ms GPU_with_copies=0.190395 ms resident=PASS copies=PASS
+[64,2048] round=4 implementation=optimized CPU=0.276910 ms GPU_resident=0.007144 ms GPU_with_copies=0.169265 ms resident=PASS copies=PASS
+[64,2048] round=4 implementation=v1_three_kernel CPU=0.276910 ms GPU_resident=0.023486 ms GPU_with_copies=0.169515 ms resident=PASS copies=PASS
+[64,2048] round=5 implementation=v1_three_kernel CPU=0.271019 ms GPU_resident=0.021297 ms GPU_with_copies=0.182830 ms resident=PASS copies=PASS
+[64,2048] round=5 implementation=optimized CPU=0.271019 ms GPU_resident=0.006958 ms GPU_with_copies=0.150080 ms resident=PASS copies=PASS
+MEDIAN [64,2048] implementation=v1_three_kernel CPU=0.279125 ms GPU_resident=0.021646 ms GPU_with_copies=0.182830 ms CPU/GPU_resident=12.90x CPU/GPU_with_copies=1.53x (auxiliary)
+MEDIAN [64,2048] implementation=optimized CPU=0.279125 ms GPU_resident=0.006958 ms GPU_with_copies=0.169265 ms CPU/GPU_resident=40.11x CPU/GPU_with_copies=1.65x (auxiliary)
+v1/optimized [64,2048] resident=3.111x with_copies=1.080x (ratios of five-round medians)
+Benchmark: PASS; raw samples: benchmark.csv

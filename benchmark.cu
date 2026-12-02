@@ -49,7 +49,7 @@ static bool benchmark_shape(int rows, int width, FILE* csv) {
     };
     BenchmarkImplementation implementations[] = {
         {"v1_three_kernel", call_layernorm_v1, {}, {}},
-        {"v2_fused", call_layernorm_v2, {}, {}}
+        {"optimized", call_layernorm_best, {}, {}}
     };
     auto gpu_call = [&](const BenchmarkImplementation& implementation) {
         implementation.launch(dx, dy, dm, dv, dg, db, rows, width);
@@ -126,7 +126,7 @@ static bool benchmark_shape(int rows, int width, FILE* csv) {
                    rows, width, implementation.name, cpu_median, gpu_median, transfer_median,
                    cpu_median / gpu_median, cpu_median / transfer_median);
         }
-        printf("V1/V2 [%d,%d] resident=%.3fx with_copies=%.3fx (ratios of five-round medians)\n",
+        printf("v1/optimized [%d,%d] resident=%.3fx with_copies=%.3fx (ratios of five-round medians)\n",
                rows, width,
                median(implementations[0].resident_ms) / median(implementations[1].resident_ms),
                median(implementations[0].transfer_ms) / median(implementations[1].transfer_ms));

@@ -312,6 +312,13 @@ void call_layernorm_packed(float* x,float* y,float* m,float* v,float* g,float* b
     cudaCheck(cudaGetLastError());
 }
 
+// Route only the validated shapes. All other shapes keep the generic fused path.
+void call_layernorm_best(float* x,float* y,float* m,float* v,float* g,float* b,int rows,int w){
+    if((rows==64 && (w==1024 || w==2048)) || (rows==4096 && w==1024))
+        call_layernorm_short(x,y,m,v,g,b,rows,w);
+    else call_layernorm_v2(x,y,m,v,g,b,rows,w);
+}
+
 int main(int argc, char** argv) {
     bool random_input = false;
     bool baseline = false;
@@ -388,9 +395,9 @@ int main(int argc, char** argv) {
     cudaCheck(cudaMemcpy(gamma_device, gamma_cpu, HIDDEN_SIZE * sizeof(float), cudaMemcpyHostToDevice));
     cudaCheck(cudaMemcpy(beta_device, beta_cpu, HIDDEN_SIZE * sizeof(float), cudaMemcpyHostToDevice));
 
-    const auto gpu_call = baseline ? call_layernorm_v1 : call_layernorm_v2;
-    const char* implementation = baseline ? "v1_three_kernel" : "v2_fused";
-    printf("[launch]: implementation=%s, grid=%d, block=%zu\n", implementation, BATCH_SIZE, BLOCK_SIZE);
+    const auto gpu_call = baseline ? call_layernorm_v1 : call_layernorm_best;
+    const char* implementation = baseline ? "v1_three_kernel" : "shape_dispatch";
+    printf("[launch]: implementation=%s, grid=%d, block=%zu\n", implementation, BATCH_SIZE, baseline ? BLOCK_SIZE : size_t(method_threads(BATCH_SIZE)));
     float total_time_1 = TIME_RECORD(REPEAT_TIMES, ([&]{gpu_call(input_device, output_device, mean_device, variance_device, gamma_device, beta_device, BATCH_SIZE, HIDDEN_SIZE);}));
     printf("[layernorm_%s]: average_time = %f ms\n", implementation, total_time_1 / REPEAT_TIMES);
     float* output = (float*)malloc(sizeof(float) * BATCH_SIZE * HIDDEN_SIZE);

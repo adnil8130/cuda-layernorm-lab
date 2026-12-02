@@ -122,6 +122,7 @@ static bool run_suite(const char* version, LayerNormLauncher launch) {
 int main() {
     // Both versions use identical seeded inputs, shapes and independent double
     // references. Keep every repeated-call/statistics check for each launcher.
+    if (!run_case("large-default",call_layernorm_best,4096,1024,false) || !run_suite("default",call_layernorm_best)) return 1;
     if (!run_case("large-short",call_layernorm_short,4096,1024,false) || !run_suite("short",call_layernorm_short)) return 1;
     if (!run_case("large-unroll",call_layernorm_unroll,4096,1024,false) || !run_suite("unroll",call_layernorm_unroll)) return 1;
     if (!run_case("large-packed",call_layernorm_packed,4096,1024,false) || !run_suite("packed",call_layernorm_packed)) return 1;
@@ -130,6 +131,6 @@ int main() {
     if (!run_suite("candidate", call_layernorm_tuned)) return 1;
     if (!run_suite("v1", call_layernorm_v1)) return 1;
     if (!run_suite("v2", call_layernorm_v2)) return 1;
-    printf("PASS: three versions; 63 GPU cases; 189 layernorm calls\n");
+    printf("PASS: all launcher suites and large-shape checks\n");
     return 0;
 }

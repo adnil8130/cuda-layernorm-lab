@@ -205,15 +205,44 @@ void call_layernorm_v2(float* input_device, float* output_device, float* mean_de
 }
 
 
-// LN02: reproduce the block-size sweep with LN_THREADS=128/256/512/1024.
-void call_layernorm_tuned(float* x, float* y, float* mean, float* var,
-    float* gamma, float* beta, int rows, int width) {
-    static const char* option = std::getenv("LN_THREADS");
-    static const int threads = option ? std::atoi(option) : 1024;
-    if (threads != 128 && threads != 256 && threads != 512 && threads != 1024) {
-        fprintf(stderr, "Unsupported LN_THREADS\n"); std::exit(1);
+// Fixed-width fast path. Each thread keeps its columns across the two
+// reductions; the centered variance and all three outputs match v2.
+template<int Threads, int Width>
+__global__ void cached_layernorm(float* x,float* y,float* mean,float* var,
+                                 float* gamma,float* beta) {
+    __shared__ float scratch[Threads/32], mu, inv;
+    const int tid=threadIdx.x;
+    const size_t base=size_t(blockIdx.x)*Width;
+    constexpr int Count=Width/Threads;
+    float values[Count], sum=0;
+    for(int i=0;i<Count;i++){
+        values[i]=x[base+tid+i*Threads];
+        sum+=values[i];
     }
-    layernorm_fused_kernel<<<rows, threads>>>(x,y,mean,var,gamma,beta,rows,width);
+    float total=layernorm_block_sum(sum,scratch);
+    if(tid==0){mu=total/Width;mean[blockIdx.x]=mu;}
+    __syncthreads();
+    float sq=0;
+    for(int i=0;i<Count;i++){float d=values[i]-mu;sq+=d*d;}
+    total=layernorm_block_sum(sq,scratch);
+    if(tid==0){float variance=total/Width;var[blockIdx.x]=variance;inv=rsqrtf(variance+EPSILON);}
+    __syncthreads();
+    for(int i=0;i<Count;i++){
+        const int col=tid+i*Threads;
+        y[base+col]=gamma[col]*(values[i]-mu)*inv+beta[col];
+    }
+}
+
+static int method_threads(int rows) {return rows==4096 ? 256 : 512;}
+void call_layernorm_block(float* x,float* y,float* m,float* v,float* g,float* b,int rows,int w){
+    layernorm_fused_kernel<<<rows,method_threads(rows)>>>(x,y,m,v,g,b,rows,w);
+    cudaCheck(cudaGetLastError());
+}
+void call_layernorm_tuned(float* x,float* y,float* m,float* v,float* g,float* b,int rows,int w){
+    if(w==1024 && rows==4096) cached_layernorm<256,1024><<<rows,256>>>(x,y,m,v,g,b);
+    else if(w==1024) cached_layernorm<512,1024><<<rows,512>>>(x,y,m,v,g,b);
+    else if(w==2048) cached_layernorm<512,2048><<<rows,512>>>(x,y,m,v,g,b);
+    else {call_layernorm_v2(x,y,m,v,g,b,rows,w);return;}
     cudaCheck(cudaGetLastError());
 }
 

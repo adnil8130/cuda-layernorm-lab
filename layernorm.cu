@@ -207,7 +207,7 @@ void call_layernorm_v2(float* input_device, float* output_device, float* mean_de
 
 // Fixed-width fast path. Each thread keeps its columns across the two
 // reductions; the centered variance and all three outputs match v2.
-template<int Threads, int Width, bool Vector=false, bool Expand=false>
+template<int Threads, int Width, bool Vector=false, bool PackedAffine=false>
 __global__ void cached_layernorm(float* x,float* y,float* mean,float* var,
                                  float* gamma,float* beta) {
     __shared__ float scratch[Threads/32], mu, inv;
@@ -232,6 +232,13 @@ __global__ void cached_layernorm(float* x,float* y,float* mean,float* var,
     total=layernorm_block_sum(sq,scratch);
     if(tid==0){float variance=total/Width;var[blockIdx.x]=variance;inv=rsqrtf(variance+EPSILON);}
     __syncthreads();
+    if(PackedAffine){
+        float4 gg=reinterpret_cast<const float4*>(gamma)[tid];
+        float4 bb=reinterpret_cast<const float4*>(beta)[tid];
+        float4 out=make_float4(gg.x*(values[0]-mu)*inv+bb.x,gg.y*(values[1]-mu)*inv+bb.y,
+                               gg.z*(values[2]-mu)*inv+bb.z,gg.w*(values[3]-mu)*inv+bb.w);
+        reinterpret_cast<float4*>(y+base)[tid]=out;
+    } else
     for(int i=0;i<Count;i++){
         const int col=Vector ? 4*tid+i : tid+i*Threads;
         y[base+col]=gamma[col]*(values[i]-mu)*inv+beta[col];
@@ -257,6 +264,16 @@ void call_layernorm_vector(float* x,float* y,float* m,float* v,float* g,float* b
         cached_layernorm<256,1024,true><<<rows,256>>>(x,y,m,v,g,b);
     else if((reinterpret_cast<size_t>(x)%16)==0 && w==2048)
         cached_layernorm<512,2048,true><<<rows,512>>>(x,y,m,v,g,b);
+    else {call_layernorm_tuned(x,y,m,v,g,b,rows,w);return;}
+    cudaCheck(cudaGetLastError());
+}
+
+void call_layernorm_packed(float* x,float* y,float* m,float* v,float* g,float* b,int rows,int w){
+    // A float4 covers four contiguous inputs. The row pitch is a multiple of 16.
+    if(((reinterpret_cast<size_t>(x)|reinterpret_cast<size_t>(y)|reinterpret_cast<size_t>(g)|reinterpret_cast<size_t>(b))%16)==0 && w==1024 && rows==4096)
+        cached_layernorm<256,1024,true,true><<<rows,256>>>(x,y,m,v,g,b);
+    else if(((reinterpret_cast<size_t>(x)|reinterpret_cast<size_t>(y)|reinterpret_cast<size_t>(g)|reinterpret_cast<size_t>(b))%16)==0 && w==2048)
+        cached_layernorm<512,2048,true,true><<<rows,512>>>(x,y,m,v,g,b);
     else {call_layernorm_tuned(x,y,m,v,g,b,rows,w);return;}
     cudaCheck(cudaGetLastError());
 }

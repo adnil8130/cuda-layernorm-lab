@@ -19,7 +19,7 @@ int main(int argc, char** argv) {
     cudaCheck(cudaMemcpy(x,host.data(),n*4,cudaMemcpyHostToDevice));
     cudaCheck(cudaMemcpy(g,host.data(),width*4,cudaMemcpyHostToDevice));
     cudaCheck(cudaMemset(b,0,width*4));
-    Launch launch[]={call_layernorm_tuned,call_layernorm_vector};
+    Launch launch[]={call_layernorm_vector,call_layernorm_packed};
     if(argc>3){launch[atoi(argv[3])!=0](x,y,m,v,g,b,rows,width);cudaCheck(cudaDeviceSynchronize());return 0;}
     cudaGraphExec_t graphs[2];
     cudaStream_t stream; cudaCheck(cudaStreamCreate(&stream));

@@ -207,7 +207,7 @@ void call_layernorm_v2(float* input_device, float* output_device, float* mean_de
 
 // Fixed-width fast path. Each thread keeps its columns across the two
 // reductions; the centered variance and all three outputs match v2.
-template<int Threads, int Width, bool Vector=false, bool PackedAffine=false>
+template<int Threads, int Width, bool Vector=false, bool PackedAffine=false, bool Unroll=false>
 __global__ void cached_layernorm(float* x,float* y,float* mean,float* var,
                                  float* gamma,float* beta) {
     __shared__ float scratch[Threads/32], mu, inv;
@@ -228,6 +228,10 @@ __global__ void cached_layernorm(float* x,float* y,float* mean,float* var,
     if(tid==0){mu=total/Width;mean[blockIdx.x]=mu;}
     __syncthreads();
     float sq=0;
+    if(Unroll){
+        #pragma unroll
+        for(int i=0;i<Count;i++){float d=values[i]-mu;sq+=d*d;}
+    } else
     for(int i=0;i<Count;i++){float d=values[i]-mu;sq+=d*d;}
     total=layernorm_block_sum(sq,scratch);
     if(tid==0){float variance=total/Width;var[blockIdx.x]=variance;inv=rsqrtf(variance+EPSILON);}
@@ -254,6 +258,14 @@ void call_layernorm_tuned(float* x,float* y,float* m,float* v,float* g,float* b,
     if(w==1024 && rows==4096) cached_layernorm<256,1024><<<rows,256>>>(x,y,m,v,g,b);
     else if(w==1024) cached_layernorm<512,1024><<<rows,512>>>(x,y,m,v,g,b);
     else if(w==2048) cached_layernorm<512,2048><<<rows,512>>>(x,y,m,v,g,b);
+    else {call_layernorm_v2(x,y,m,v,g,b,rows,w);return;}
+    cudaCheck(cudaGetLastError());
+}
+
+void call_layernorm_unroll(float* x,float* y,float* m,float* v,float* g,float* b,int rows,int w){
+    if(w==1024 && rows==4096) cached_layernorm<256,1024,false,false,true><<<rows,256>>>(x,y,m,v,g,b);
+    else if(w==1024) cached_layernorm<512,1024,false,false,true><<<rows,512>>>(x,y,m,v,g,b);
+    else if(w==2048) cached_layernorm<512,2048,false,false,true><<<rows,512>>>(x,y,m,v,g,b);
     else {call_layernorm_v2(x,y,m,v,g,b,rows,w);return;}
     cudaCheck(cudaGetLastError());
 }

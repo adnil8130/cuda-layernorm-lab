@@ -208,8 +208,8 @@ void call_layernorm_v2(float* input_device, float* output_device, float* mean_de
 // LN02: reproduce the block-size sweep with LN_THREADS=128/256/512/1024.
 void call_layernorm_tuned(float* x, float* y, float* mean, float* var,
     float* gamma, float* beta, int rows, int width) {
-    const char* option = std::getenv("LN_THREADS");
-    const int threads = option ? std::atoi(option) : 1024;
+    static const char* option = std::getenv("LN_THREADS");
+    static const int threads = option ? std::atoi(option) : 1024;
     if (threads != 128 && threads != 256 && threads != 512 && threads != 1024) {
         fprintf(stderr, "Unsupported LN_THREADS\n"); std::exit(1);
     }

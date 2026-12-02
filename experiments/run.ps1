@@ -12,10 +12,11 @@ try {
   $env:LN_THREADS=$v
   & .\layernorm_gpu_test.exe > "$log\test-$v.txt"
   if($LASTEXITCODE){throw "test failed $v"}
-  & .\method_benchmark.exe > "$log\timing-$v.txt"
-  if($LASTEXITCODE){throw "benchmark failed $v"}
-  Copy-Item benchmark.csv "$log\raw-$v.csv"
-  Select-String -Path "$log\timing-$v.txt" -Pattern 'parent/candidate'
+  foreach ($shape in @(@(64,1024),@(64,2048),@(4096,1024))) {
+   $r,$w=$shape
+   & .\method_benchmark.exe $r $w > "$log\graph-$v-$r-$w.csv"
+   if($LASTEXITCODE){throw "graph failed $v"}
+  }
  }
  Get-FileHash .\*.exe,"$src\layernorm.cu" | Select-Object Hash,@{n='File';e={Split-Path $_.Path -Leaf}} | Export-Csv "$log\hashes.csv" -NoTypeInformation
 } finally { Pop-Location }

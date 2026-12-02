@@ -26,6 +26,7 @@ $sourcePath = if ($Methods) { Join-Path $PSScriptRoot 'method_benchmark.cu' } el
 $exeName = if ($Methods) { 'method_benchmark.exe' } elseif ($Benchmark) { 'layernorm_benchmark.exe' } elseif ($Test) { "layernorm_${modeName}_test.exe" } else { "layernorm_${modeName}.exe" }
 $executablePath = Join-Path $outputDirectory $exeName
 $flags = if ($Configuration -eq 'Debug') { '-O0 -g -Xcompiler /Od' } else { '-O3 -lineinfo -Xcompiler /O2' }
+if ($Methods) { $flags += ' --default-stream per-thread' }
 if ($Mode -eq 'CPU') { $flags += ' -DLAYERNORM_CPU_ONLY' }
 elseif ($Configuration -eq 'Debug') { $flags += ' -G' }
 $buildCommand = 'call "{0}" >nul && "{1}" --use-local-env -arch=sm_86 -std=c++14 -Xcompiler /utf-8 {2} -I "{3}" "{4}" "{5}" -o "{6}"' -f $vcvarsPath,$nvccPath,$flags,(Join-Path $PSScriptRoot 'include'),$sourcePath,(Join-Path $PSScriptRoot 'src\utils.cu'),$executablePath

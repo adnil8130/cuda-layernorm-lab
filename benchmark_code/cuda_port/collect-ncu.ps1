@@ -25,7 +25,8 @@ try {
         New-Item -ItemType Directory -Path $targetOut -Force | Out-Null
         $reportBase = Join-Path $targetOut 'layernorm_full'
         if (Test-Path -LiteralPath ($reportBase + '.ncu-rep')) { throw "Refusing to overwrite existing report: $reportBase" }
-        $profileArgs = @('--set','full','--kernel-name-base','function','--filter-mode','global',
+        $profileArgs = @('--set','full','--section','SpeedOfLight_HierarchicalSingleRooflineChart',
+            '--kernel-name-base','function','--filter-mode','global',
             '--kernel-name',$target.Filter,'--launch-skip',[string]$target.Skip,'--launch-count',[string]$target.Count,
             '--clock-control','base','--cache-control','all','--kill','yes','-o',$reportBase,$target.Exe) + $target.Extra
         $profileArgs | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $targetOut 'arguments.json') -Encoding utf8

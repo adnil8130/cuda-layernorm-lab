@@ -1,0 +1,9 @@
+build/
+build-*/
+*.exe
+*.obj
+*.exp
+*.lib
+*.pdb
+__pycache__/
+benchmark.csv

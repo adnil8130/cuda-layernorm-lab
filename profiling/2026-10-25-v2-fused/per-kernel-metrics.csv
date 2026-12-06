@@ -1,0 +1,6 @@
+﻿implementation,kernel,duration_ns,sm_pct,dram_pct,occupancy_pct,theoretical_occupancy_pct,waves_per_sm,registers_per_thread,static_shared_bytes,load_sectors,load_requests,store_sectors,store_requests,shared_load_bank_conflicts,shared_store_bank_conflicts,dram_read_bytes,dram_write_bytes,l2_sectors,l1_hit_pct,l2_hit_pct,issue_active_pct,eligible_warps_per_scheduler,barrier_ratio,long_scoreboard_ratio,wait_ratio,mio_throttle_ratio,load_sectors_per_request
+v1,average_kernel,4352.0,13.34,11.07,54.05,66.67,1.33,16.0,128.0,8192.0,2048.0,64.0,64.0,0.0,0.0,279680.0,1408.0,10534.0,0.07,16.95,28.63,0.75,2.4,7.13,2.63,0.79,4.0
+v1,variant_kernel,4448.0,13.68,10.8,55.46,66.67,1.33,16.0,128.0,10240.0,4096.0,64.0,64.0,0.0,0.0,277632.0,896.0,10517.0,19.3,17.53,29.65,0.75,3.06,6.99,2.66,0.75,2.5
+v1,output_kernel,4384.0,8.75,11.44,51.32,66.67,1.33,20.0,0.0,28672.0,10240.0,8192.0,2048.0,0.0,0.0,294272.0,0.0,31140.0,21.88,70.45,10.05,0.2,0.0,38.89,3.06,0.29,2.8
+v2,layernorm_fused_kernel,7360.0,16.07,6.47,59.6,66.67,1.33,23.0,136.0,40960.0,10240.0,8320.0,2176.0,0.0,0.0,277888.0,0.0,31455.0,41.57,72.14,26.58,0.64,7.46,6.69,3.11,0.42,4.0
+reference_port,layernorm_cuda_fused<1>,6720.0,9.71,8.08,21.37,100.0,0.22,30.0,3072.0,33280.0,8704.0,8320.0,2176.0,0.0,0.0,312064.0,3072.0,34350.0,30.77,71.59,12.03,0.14,3.65,9.54,2.1,0.0,3.823529411764706

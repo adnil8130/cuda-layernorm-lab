@@ -21,11 +21,11 @@
 | LN09 | 上下游融合 / CUDA Graph | 条件项 | 需要真实调用链和热点占比 |
 | ME01 | 同机业界基线、流量窗口、端到端验证 | 缺证据 | 是测量工作，不当作 kernel 优化 |
 
-具体方案、限制和来源见 [优化清单](C:/Users/sasadada/Documents/ChatGPT/AI_Infra/CUDA_Kernel_Samples/layernorm/OPTIMIZATION_OPTIONS.md)。后续实验使用 [统一模板](C:/Users/sasadada/Documents/ChatGPT/AI_Infra/CUDA_Kernel_Samples/layernorm/OPTIMIZATION_RECORD_TEMPLATE.md)，每次追加记录，不覆盖旧记录。
+具体方案、限制和来源见 [优化清单](OPTIMIZATION_OPTIONS.md)。后续实验使用 [统一模板](OPTIMIZATION_RECORD_TEMPLATE.md)，每次追加记录，不覆盖旧记录。
 
 ## H00 / H01：历史记录
 
-H00：修正统计量累加污染、平方差归约、缺少同步、任意宽度处理和 CPU 参考精度。历史日志记录 Debug/Release 各 21 组通过，memcheck/racecheck/synccheck/initcheck 均无报告错误。详见 [VALIDATION.md](C:/Users/sasadada/Documents/ChatGPT/AI_Infra/CUDA_Kernel_Samples/layernorm/VALIDATION.md)。这些检查属于历史 v1，不转记为当前 v2 已执行四类检查。
+H00：修正统计量累加污染、平方差归约、缺少同步、任意宽度处理和 CPU 参考精度。历史日志记录 Debug/Release 各 21 组通过，memcheck/racecheck/synccheck/initcheck 均无报告错误。详见 [VALIDATION.md](VALIDATION.md)。这些检查属于历史 v1，不转记为当前 v2 已执行四类检查。
 
 H01：2026-10-06，同轮将 v1 block 从 128 改为 1024。
 
@@ -52,7 +52,7 @@ H 表示历史实验。提交 33c6061 的算法文件差异确认：将 `BLOCK_S
 | [64,1024] | 19.874 μs | 19.450 μs | 132.580 μs | 130.170 μs |
 | [64,2048] | 27.241 μs | 25.011 μs | 199.625 μs | 189.630 μs |
 
-当时样本有重叠；没有同轮 NCU 线程数对照，硬件原因未确认。这不能代替融合 v2 的线程调优。依据：[历史说明与原 CSV](C:/Users/sasadada/Documents/ChatGPT/AI_Infra/CUDA_Kernel_Samples/layernorm/BLOCK_SIZE_COMPARISON.md)。不将此表与 10-25 的绝对时间跨日连乘。
+当时样本有重叠；没有同轮 NCU 线程数对照，硬件原因未确认。这不能代替融合 v2 的线程调优。依据：[历史说明与原 CSV](BLOCK_SIZE_COMPARISON.md)。不将此表与 10-25 的绝对时间跨日连乘。
 
 2026-10-25 复算原始 CSV：1024 列 resident 耗时少 2.14%，2048 列少 8.19%。1024 列的五轮范围为 128 线程 18.147–22.399 μs、1024 线程 19.267–27.300 μs；2048 列分别为 23.436–37.859 μs 与 22.713–31.058 μs。范围明显重叠，不足以证明稳定胜出；这也不是统计显著性检验。
 
@@ -64,7 +64,7 @@ H01 的验收缺口：已有测试支持正确性；只有五轮 benchmark、没
 
 **实际改动**：三次启动变一次；统计量在 shared 中传给后续阶段；rstd 每行计算一次。保持 1024 线程、一行一个 block、FP32、中心化总体方差、affine 和 mean/variance 输出。已有 warp 归约结构继续使用，v2 共四次 block 屏障。没有寄存器输入缓存、向量化、展开、预取或 Welford。
 
-**预测**：减少启动边界和统计量重复读取。不是保证少两遍 X：当前源码仍有三阶段 X 加载。设计及与 port 的差异见 [FUSION_VALIDATION.md](C:/Users/sasadada/Documents/ChatGPT/AI_Infra/CUDA_Kernel_Samples/layernorm/FUSION_VALIDATION.md)。
+**预测**：减少启动边界和统计量重复读取。不是保证少两遍 X：当前源码仍有三阶段 X 加载。设计及与 port 的差异见 [FUSION_VALIDATION.md](FUSION_VALIDATION.md)。
 
 ### 测量条件
 
@@ -170,7 +170,7 @@ variant/output 的统计量广播会降低平均 sectors/request；不是低于 
 
 每次实验追加 ID、父版本和源码/EXE 哈希。先写假设与验收目标，再填实际测试、原始样本、NCU 指标和结论。用“未测”保留空缺，不用推算值冒充采集值。未改善或回退同样保留；仅胜出版本更新“当前推荐”。
 
-当前档案：[验收与证据入口](C:/Users/sasadada/Documents/ChatGPT/AI_Infra/CUDA_Kernel_Samples/layernorm/profiling/2026-10-25-v2-fused/ACCEPTANCE.md)。本文件是记录规范，不是自动监控或定时任务。
+当前档案：[验收与证据入口](profiling/2026-10-25-v2-fused/ACCEPTANCE.md)。本文件是记录规范，不是自动监控或定时任务。
 
 ## 2026-11-28：后续 NCU 采集配置更新
 

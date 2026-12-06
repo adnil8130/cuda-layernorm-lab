@@ -1,0 +1,361 @@
+[37324] layernorm_gpu.exe@127.0.0.1
+  void cached_layernorm<512, 1024, 0, 0, 0, 1>(float *, float *, float *, float *, float *, float *) (64, 1, 1)x(512, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    Section: GPU Speed Of Light Hierarchical Roofline Chart (Single Precision)
+    ----------------------------------------------------------- ----------- ------------
+    Metric Name                                                 Metric Unit Metric Value
+    ----------------------------------------------------------- ----------- ------------
+    L1/TEX peak local/global writeback cycles                                         48
+    L1/TEX active local/global writeback cycles per second              Ghz         1.57
+    L2 peak writeback cycles                                                          32
+    L2 active writeback cycles per second                               Ghz         5.12
+    Theoretical Predicated-On FFMA Thread Instructions Executed  inst/cycle        6,144
+    Predicated-On FFMA Thread Instructions Executed Per Cycle    inst/cycle        18.34
+    ----------------------------------------------------------- ----------- ------------
+
+    Roofline Single Precision
+    Table Name : Floating Point Operations Roofline (Single Precision)
+    DRAM Roofline
+    Peak Work
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical Predicated-On FFMA Operations        inst       12,288
+    SM Frequency                                      Ghz         1.56
+    ----------------------------------------- ----------- ------------
+
+    Peak Traffic
+    --------------------------------- ----------- ------------
+    Metric Name                       Metric Unit Metric Value
+    --------------------------------- ----------- ------------
+    Theoretical DRAM Bytes Accessible  byte/cycle           64
+    DRAM Frequency                            Ghz         9.15
+    --------------------------------- ----------- ------------
+
+    L2 Roofline
+    Peak Work
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical Predicated-On FFMA Operations        inst       12,288
+    SM Frequency                                      Ghz         1.56
+    ----------------------------------------- ----------- ------------
+
+    Peak Traffic
+    ------------------------------------- ----------- ------------
+    Metric Name                           Metric Unit Metric Value
+    ------------------------------------- ----------- ------------
+    Theoretical L2 Cache Bytes Accessible       Kbyte         1.02
+    L2 Cache Frequency                            Ghz         1.48
+    ------------------------------------- ----------- ------------
+
+    L1 Roofline (Global/Local)
+    Peak Work
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical Predicated-On FFMA Operations        inst       12,288
+    SM Frequency                                      Ghz         1.56
+    ----------------------------------------- ----------- ------------
+
+    Peak Traffic
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical L1/TEX Cache Bytes Accessible                    6,144
+    L1/TEX Cache Frequency                            Ghz         1.56
+    ----------------------------------------- ----------- ------------
+
+    DRAM Achieved Value
+    Achieved Work
+    --------------------------------------------------------- ----------- ------------
+    Metric Name                                               Metric Unit Metric Value
+    --------------------------------------------------------- ----------- ------------
+    Predicated-On FFMA Operations Per Cycle                          inst        36.69
+    SM Frequency                                                      Ghz         1.56
+    Predicated-On FADD Thread Instructions Executed Per Cycle  inst/cycle        75.68
+    Predicated-On FMUL Thread Instructions Executed Per Cycle  inst/cycle         9.19
+    --------------------------------------------------------- ----------- ------------
+
+    Achieved Traffic
+    -------------- ----------- ------------
+    Metric Name    Metric Unit Metric Value
+    -------------- ----------- ------------
+    DRAM Bandwidth     Gbyte/s        60.39
+    -------------- ----------- ------------
+
+    L2 Achieved Value
+    Achieved Work
+    --------------------------------------------------------- ----------- ------------
+    Metric Name                                               Metric Unit Metric Value
+    --------------------------------------------------------- ----------- ------------
+    Predicated-On FFMA Operations Per Cycle                          inst        36.69
+    SM Frequency                                                      Ghz         1.56
+    Predicated-On FADD Thread Instructions Executed Per Cycle  inst/cycle        75.68
+    Predicated-On FMUL Thread Instructions Executed Per Cycle  inst/cycle         9.19
+    --------------------------------------------------------- ----------- ------------
+
+    Achieved Traffic
+    ------------------ ----------- ------------
+    Metric Name        Metric Unit Metric Value
+    ------------------ ----------- ------------
+    L2 Cache Bandwidth       Gbyte       163.70
+    ------------------ ----------- ------------
+
+    L1 Achieved Value (Global/Local)
+    Achieved Work
+    --------------------------------------------------------- ----------- ------------
+    Metric Name                                               Metric Unit Metric Value
+    --------------------------------------------------------- ----------- ------------
+    Predicated-On FFMA Operations Per Cycle                          inst        36.69
+    SM Frequency                                                      Ghz         1.56
+    Predicated-On FADD Thread Instructions Executed Per Cycle  inst/cycle        75.68
+    Predicated-On FMUL Thread Instructions Executed Per Cycle  inst/cycle         9.19
+    --------------------------------------------------------- ----------- ------------
+
+    Achieved Traffic
+    --------------------------------- ----------- ------------------
+    Metric Name                       Metric Unit       Metric Value
+    --------------------------------- ----------- ------------------
+    L1 Cache Bandwidth (Global/Local)             200,503,496,503.50
+    --------------------------------- ----------- ------------------
+
+  void cached_layernorm<512, 1024, 0, 0, 0, 1>(float *, float *, float *, float *, float *, float *) (64, 1, 1)x(512, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    Section: GPU Speed Of Light Hierarchical Roofline Chart (Single Precision)
+    ----------------------------------------------------------- ----------- ------------
+    Metric Name                                                 Metric Unit Metric Value
+    ----------------------------------------------------------- ----------- ------------
+    L1/TEX peak local/global writeback cycles                                         48
+    L1/TEX active local/global writeback cycles per second              Ghz         1.58
+    L2 peak writeback cycles                                                          32
+    L2 active writeback cycles per second                               Ghz         4.95
+    Theoretical Predicated-On FFMA Thread Instructions Executed  inst/cycle        6,144
+    Predicated-On FFMA Thread Instructions Executed Per Cycle    inst/cycle        18.83
+    ----------------------------------------------------------- ----------- ------------
+
+    Roofline Single Precision
+    Table Name : Floating Point Operations Roofline (Single Precision)
+    DRAM Roofline
+    Peak Work
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical Predicated-On FFMA Operations        inst       12,288
+    SM Frequency                                      Ghz         1.53
+    ----------------------------------------- ----------- ------------
+
+    Peak Traffic
+    --------------------------------- ----------- ------------
+    Metric Name                       Metric Unit Metric Value
+    --------------------------------- ----------- ------------
+    Theoretical DRAM Bytes Accessible  byte/cycle           64
+    DRAM Frequency                            Ghz         9.13
+    --------------------------------- ----------- ------------
+
+    L2 Roofline
+    Peak Work
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical Predicated-On FFMA Operations        inst       12,288
+    SM Frequency                                      Ghz         1.53
+    ----------------------------------------- ----------- ------------
+
+    Peak Traffic
+    ------------------------------------- ----------- ------------
+    Metric Name                           Metric Unit Metric Value
+    ------------------------------------- ----------- ------------
+    Theoretical L2 Cache Bytes Accessible       Kbyte         1.02
+    L2 Cache Frequency                            Ghz         1.48
+    ------------------------------------- ----------- ------------
+
+    L1 Roofline (Global/Local)
+    Peak Work
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical Predicated-On FFMA Operations        inst       12,288
+    SM Frequency                                      Ghz         1.53
+    ----------------------------------------- ----------- ------------
+
+    Peak Traffic
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical L1/TEX Cache Bytes Accessible                    6,144
+    L1/TEX Cache Frequency                            Ghz         1.53
+    ----------------------------------------- ----------- ------------
+
+    DRAM Achieved Value
+    Achieved Work
+    --------------------------------------------------------- ----------- ------------
+    Metric Name                                               Metric Unit Metric Value
+    --------------------------------------------------------- ----------- ------------
+    Predicated-On FFMA Operations Per Cycle                          inst        37.66
+    SM Frequency                                                      Ghz         1.53
+    Predicated-On FADD Thread Instructions Executed Per Cycle  inst/cycle        77.69
+    Predicated-On FMUL Thread Instructions Executed Per Cycle  inst/cycle         9.43
+    --------------------------------------------------------- ----------- ------------
+
+    Achieved Traffic
+    -------------- ----------- ------------
+    Metric Name    Metric Unit Metric Value
+    -------------- ----------- ------------
+    DRAM Bandwidth     Gbyte/s        63.13
+    -------------- ----------- ------------
+
+    L2 Achieved Value
+    Achieved Work
+    --------------------------------------------------------- ----------- ------------
+    Metric Name                                               Metric Unit Metric Value
+    --------------------------------------------------------- ----------- ------------
+    Predicated-On FFMA Operations Per Cycle                          inst        37.66
+    SM Frequency                                                      Ghz         1.53
+    Predicated-On FADD Thread Instructions Executed Per Cycle  inst/cycle        77.69
+    Predicated-On FMUL Thread Instructions Executed Per Cycle  inst/cycle         9.43
+    --------------------------------------------------------- ----------- ------------
+
+    Achieved Traffic
+    ------------------ ----------- ------------
+    Metric Name        Metric Unit Metric Value
+    ------------------ ----------- ------------
+    L2 Cache Bandwidth       Gbyte       158.32
+    ------------------ ----------- ------------
+
+    L1 Achieved Value (Global/Local)
+    Achieved Work
+    --------------------------------------------------------- ----------- ------------
+    Metric Name                                               Metric Unit Metric Value
+    --------------------------------------------------------- ----------- ------------
+    Predicated-On FFMA Operations Per Cycle                          inst        37.66
+    SM Frequency                                                      Ghz         1.53
+    Predicated-On FADD Thread Instructions Executed Per Cycle  inst/cycle        77.69
+    Predicated-On FMUL Thread Instructions Executed Per Cycle  inst/cycle         9.43
+    --------------------------------------------------------- ----------- ------------
+
+    Achieved Traffic
+    --------------------------------- ----------- ------------------
+    Metric Name                       Metric Unit       Metric Value
+    --------------------------------- ----------- ------------------
+    L1 Cache Bandwidth (Global/Local)             201,915,492,957.75
+    --------------------------------- ----------- ------------------
+
+  void cached_layernorm<512, 1024, 0, 0, 0, 1>(float *, float *, float *, float *, float *, float *) (64, 1, 1)x(512, 1, 1), Context 1, Stream 7, Device 0, CC 8.6
+    Section: GPU Speed Of Light Hierarchical Roofline Chart (Single Precision)
+    ----------------------------------------------------------- ----------- ------------
+    Metric Name                                                 Metric Unit Metric Value
+    ----------------------------------------------------------- ----------- ------------
+    L1/TEX peak local/global writeback cycles                                         48
+    L1/TEX active local/global writeback cycles per second              Ghz         1.58
+    L2 peak writeback cycles                                                          32
+    L2 active writeback cycles per second                               Ghz         5.15
+    Theoretical Predicated-On FFMA Thread Instructions Executed  inst/cycle        6,144
+    Predicated-On FFMA Thread Instructions Executed Per Cycle    inst/cycle        19.00
+    ----------------------------------------------------------- ----------- ------------
+
+    Roofline Single Precision
+    Table Name : Floating Point Operations Roofline (Single Precision)
+    DRAM Roofline
+    Peak Work
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical Predicated-On FFMA Operations        inst       12,288
+    SM Frequency                                      Ghz         1.52
+    ----------------------------------------- ----------- ------------
+
+    Peak Traffic
+    --------------------------------- ----------- ------------
+    Metric Name                       Metric Unit Metric Value
+    --------------------------------- ----------- ------------
+    Theoretical DRAM Bytes Accessible  byte/cycle           64
+    DRAM Frequency                            Ghz         9.21
+    --------------------------------- ----------- ------------
+
+    L2 Roofline
+    Peak Work
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical Predicated-On FFMA Operations        inst       12,288
+    SM Frequency                                      Ghz         1.52
+    ----------------------------------------- ----------- ------------
+
+    Peak Traffic
+    ------------------------------------- ----------- ------------
+    Metric Name                           Metric Unit Metric Value
+    ------------------------------------- ----------- ------------
+    Theoretical L2 Cache Bytes Accessible       Kbyte         1.02
+    L2 Cache Frequency                            Ghz         1.49
+    ------------------------------------- ----------- ------------
+
+    L1 Roofline (Global/Local)
+    Peak Work
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical Predicated-On FFMA Operations        inst       12,288
+    SM Frequency                                      Ghz         1.52
+    ----------------------------------------- ----------- ------------
+
+    Peak Traffic
+    ----------------------------------------- ----------- ------------
+    Metric Name                               Metric Unit Metric Value
+    ----------------------------------------- ----------- ------------
+    Theoretical L1/TEX Cache Bytes Accessible                    6,144
+    L1/TEX Cache Frequency                            Ghz         1.52
+    ----------------------------------------- ----------- ------------
+
+    DRAM Achieved Value
+    Achieved Work
+    --------------------------------------------------------- ----------- ------------
+    Metric Name                                               Metric Unit Metric Value
+    --------------------------------------------------------- ----------- ------------
+    Predicated-On FFMA Operations Per Cycle                          inst        38.00
+    SM Frequency                                                      Ghz         1.52
+    Predicated-On FADD Thread Instructions Executed Per Cycle  inst/cycle        78.39
+    Predicated-On FMUL Thread Instructions Executed Per Cycle  inst/cycle         9.52
+    --------------------------------------------------------- ----------- ------------
+
+    Achieved Traffic
+    -------------- ----------- ------------
+    Metric Name    Metric Unit Metric Value
+    -------------- ----------- ------------
+    DRAM Bandwidth     Gbyte/s        61.10
+    -------------- ----------- ------------
+
+    L2 Achieved Value
+    Achieved Work
+    --------------------------------------------------------- ----------- ------------
+    Metric Name                                               Metric Unit Metric Value
+    --------------------------------------------------------- ----------- ------------
+    Predicated-On FFMA Operations Per Cycle                          inst        38.00
+    SM Frequency                                                      Ghz         1.52
+    Predicated-On FADD Thread Instructions Executed Per Cycle  inst/cycle        78.39
+    Predicated-On FMUL Thread Instructions Executed Per Cycle  inst/cycle         9.52
+    --------------------------------------------------------- ----------- ------------
+
+    Achieved Traffic
+    ------------------ ----------- ------------
+    Metric Name        Metric Unit Metric Value
+    ------------------ ----------- ------------
+    L2 Cache Bandwidth       Gbyte       164.73
+    ------------------ ----------- ------------
+
+    L1 Achieved Value (Global/Local)
+    Achieved Work
+    --------------------------------------------------------- ----------- ------------
+    Metric Name                                               Metric Unit Metric Value
+    --------------------------------------------------------- ----------- ------------
+    Predicated-On FFMA Operations Per Cycle                          inst        38.00
+    SM Frequency                                                      Ghz         1.52
+    Predicated-On FADD Thread Instructions Executed Per Cycle  inst/cycle        78.39
+    Predicated-On FMUL Thread Instructions Executed Per Cycle  inst/cycle         9.52
+    --------------------------------------------------------- ----------- ------------
+
+    Achieved Traffic
+    --------------------------------- ----------- ------------------
+    Metric Name                       Metric Unit       Metric Value
+    --------------------------------- ----------- ------------------
+    L1 Cache Bandwidth (Global/Local)             201,915,492,957.75
+    --------------------------------- ----------- ------------------
+

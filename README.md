@@ -1,5 +1,7 @@
 # CUDA LayerNorm 实验室
 
+**[2026-12-19 实操课与三版重测](reports/2026-12-19-round/README.md)** · [复现命令](reports/2026-12-19-round/REPRODUCE.md) · [整段 Event 数据](reports/2026-12-19-round/rounds-summary.csv)。v1 的 A/B/C 在同一流连续完成，只在每轮前驱逐缓存。旧的逐核冷测只用于诊断。
+
 FP32 行归一化，输出 y、每行均值和总体方差，epsilon=1e-5。入口是 [layernorm.cu](layernorm.cu) 中的 call_layernorm_best。原工程 CUDA_Kernel_Samples 的 codex/layernorm-methods 分支快照 df22c33 在此对应 146e2be，代码位于仓库根目录。
 
 ## 在 Linux 云 GPU 上运行

@@ -1,0 +1,148 @@
+Function : _Z16cached_layernormILi256ELi2048ELb0ELb0ELb0ELb1ELb0EEvPfS0_S0_S0_S0_S0_
+/*00a0*/                   LDG.E R21, [R24.64]
+/*00b0*/                   LDG.E R7, [R24.64+0x400]
+/*00c0*/                   LDG.E R9, [R24.64+0x800]
+/*00d0*/                   LDG.E R11, [R24.64+0xc00]
+/*00e0*/                   LDG.E R13, [R24.64+0x1000]
+/*00f0*/                   LDG.E R15, [R24.64+0x1400]
+/*0100*/                   LDG.E R17, [R24.64+0x1800]
+/*0110*/                   LDG.E R23, [R24.64+0x1c00]
+/*02b0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*03f0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*05e0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*07d0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*07f0*/                   LDG.E R0, [R2.64]
+/*0800*/                   LDG.E R27, [R18.64]
+/*0880*/                   LDG.E R0, [R2.64+0x400]
+/*0890*/                   LDG.E R21, [R18.64+0x400]
+/*08e0*/                   LDG.E R0, [R2.64+0x800]
+/*08f0*/                   LDG.E R7, [R18.64+0x800]
+/*0940*/                   LDG.E R0, [R2.64+0xc00]
+/*0950*/                   LDG.E R9, [R18.64+0xc00]
+/*09a0*/                   LDG.E R0, [R2.64+0x1000]
+/*09b0*/                   LDG.E R11, [R18.64+0x1000]
+/*0a00*/                   LDG.E R0, [R2.64+0x1400]
+/*0a10*/                   LDG.E R7, [R18.64+0x1400]
+/*0a60*/                   LDG.E R0, [R2.64+0x1800]
+/*0a70*/                   LDG.E R9, [R18.64+0x1800]
+/*0ac0*/                   LDG.E R0, [R2.64+0x1c00]
+/*0ad0*/                   LDG.E R11, [R18.64+0x1c00]
+Function : _Z16cached_layernormILi512ELi2048ELb0ELb0ELb0ELb1ELb1EEvPfS0_S0_S0_S0_S0_
+/*00a0*/                   LDG.E R11, [R4.64]
+/*00b0*/                   LDG.E R13, [R4.64+0x800]
+/*00c0*/                   LDG.E R15, [R4.64+0x1000]
+/*00d0*/                   LDG.E R17, [R4.64+0x1800]
+/*0110*/                   LDG.E R12, [R24.64]
+/*0120*/                   LDG.E R8, [R24.64+0x800]
+/*0130*/                   LDG.E R10, [R24.64+0x1000]
+/*0140*/                   LDG.E R14, [R24.64+0x1800]
+/*0150*/                   LDG.E R16, [R26.64]
+/*0160*/                   LDG.E R18, [R26.64+0x800]
+/*0170*/                   LDG.E R20, [R26.64+0x1000]
+/*0180*/                   LDG.E R22, [R26.64+0x1800]
+/*02e0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0440*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*05b0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0770*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+Function : _Z16cached_layernormILi512ELi1024ELb0ELb0ELb0ELb1ELb1EEvPfS0_S0_S0_S0_S0_
+/*00a0*/                   LDG.E R7, [R14.64]
+/*00b0*/                   LDG.E R11, [R14.64+0x800]
+/*00f0*/                   LDG.E R8, [R16.64]
+/*0100*/                   LDG.E R9, [R16.64+0x800]
+/*0110*/                   LDG.E R10, [R18.64]
+/*0120*/                   LDG.E R12, [R18.64+0x800]
+/*0260*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*03c0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*04f0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*06b0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+Function : _Z16cached_layernormILi256ELi2048ELb0ELb0ELb0ELb1ELb1EEvPfS0_S0_S0_S0_S0_
+/*00a0*/                   LDG.E R23, [R30.64]
+/*00b0*/                   LDG.E R21, [R30.64+0x400]
+/*00c0*/                   LDG.E R19, [R30.64+0x800]
+/*00d0*/                   LDG.E R17, [R30.64+0xc00]
+/*00e0*/                   LDG.E R15, [R30.64+0x1000]
+/*00f0*/                   LDG.E R13, [R30.64+0x1400]
+/*0100*/                   LDG.E R11, [R30.64+0x1800]
+/*0110*/                   LDG.E R29, [R30.64+0x1c00]
+/*0150*/                   LDG.E R28, [R36.64]
+/*0160*/                   LDG.E R32, [R4.64]
+/*0170*/                   LDG.E R16, [R4.64+0x400]
+/*0180*/                   LDG.E R14, [R4.64+0x800]
+/*0190*/                   LDG.E R12, [R4.64+0xc00]
+/*01a0*/                   LDG.E R10, [R4.64+0x1000]
+/*01b0*/                   LDG.E R8, [R4.64+0x1400]
+/*01c0*/                   LDG.E R6, [R4.64+0x1800]
+/*01d0*/                   LDG.E R34, [R4.64+0x1c00]
+/*01e0*/                   LDG.E R27, [R36.64+0x400]
+/*01f0*/                   LDG.E R26, [R36.64+0x800]
+/*0200*/                   LDG.E R24, [R36.64+0xc00]
+/*0210*/                   LDG.E R22, [R36.64+0x1000]
+/*0220*/                   LDG.E R20, [R36.64+0x1400]
+/*0230*/                   LDG.E R18, [R36.64+0x1800]
+/*0240*/                   LDG.E R30, [R36.64+0x1c00]
+/*03f0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0550*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0740*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*08e0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+Function : _Z16cached_layernormILi256ELi1024ELb0ELb0ELb0ELb1ELb1EEvPfS0_S0_S0_S0_S0_
+/*00a0*/                   LDG.E R11, [R4.64]
+/*00b0*/                   LDG.E R13, [R4.64+0x400]
+/*00c0*/                   LDG.E R15, [R4.64+0x800]
+/*00d0*/                   LDG.E R17, [R4.64+0xc00]
+/*0110*/                   LDG.E R12, [R24.64]
+/*0120*/                   LDG.E R8, [R24.64+0x400]
+/*0130*/                   LDG.E R10, [R24.64+0x800]
+/*0140*/                   LDG.E R14, [R24.64+0xc00]
+/*0150*/                   LDG.E R16, [R26.64]
+/*0160*/                   LDG.E R18, [R26.64+0x400]
+/*0170*/                   LDG.E R20, [R26.64+0x800]
+/*0180*/                   LDG.E R22, [R26.64+0xc00]
+/*02e0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0420*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0590*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0730*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+Function : _Z16cached_layernormILi512ELi2048ELb0ELb0ELb0ELb1ELb0EEvPfS0_S0_S0_S0_S0_
+/*00a0*/                   LDG.E R13, [R16.64]
+/*00b0*/                   LDG.E R7, [R16.64+0x800]
+/*00c0*/                   LDG.E R9, [R16.64+0x1000]
+/*00d0*/                   LDG.E R15, [R16.64+0x1800]
+/*0230*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0390*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0500*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0710*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0730*/                   LDG.E R0, [R2.64]
+/*0740*/                   LDG.E R19, [R10.64]
+/*07c0*/                   LDG.E R0, [R2.64+0x800]
+/*07d0*/                   LDG.E R13, [R10.64+0x800]
+/*0820*/                   LDG.E R0, [R2.64+0x1000]
+/*0830*/                   LDG.E R7, [R10.64+0x1000]
+/*0880*/                   LDG.E R0, [R2.64+0x1800]
+/*0890*/                   LDG.E R9, [R10.64+0x1800]
+Function : _Z16cached_layernormILi512ELi1024ELb0ELb0ELb0ELb1ELb0EEvPfS0_S0_S0_S0_S0_
+/*00a0*/                   LDG.E R11, [R12.64]
+/*00b0*/                   LDG.E R9, [R12.64+0x800]
+/*01f0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0350*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0480*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0690*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*06b0*/                   LDG.E R0, [R2.64]
+/*06c0*/                   LDG.E R15, [R6.64]
+/*0740*/                   LDG.E R0, [R2.64+0x800]
+/*0750*/                   LDG.E R5, [R6.64+0x800]
+Function : _Z16cached_layernormILi256ELi1024ELb0ELb0ELb0ELb1ELb0EEvPfS0_S0_S0_S0_S0_
+/*00a0*/                   LDG.E R13, [R16.64]
+/*00b0*/                   LDG.E R7, [R16.64+0x400]
+/*00c0*/                   LDG.E R9, [R16.64+0x800]
+/*00d0*/                   LDG.E R15, [R16.64+0xc00]
+/*0230*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*0370*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*04e0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*06d0*/                   BAR.SYNC.DEFER_BLOCKING 0x0
+/*06f0*/                   LDG.E R0, [R2.64]
+/*0700*/                   LDG.E R19, [R10.64]
+/*0780*/                   LDG.E R0, [R2.64+0x400]
+/*0790*/                   LDG.E R13, [R10.64+0x400]
+/*07e0*/                   LDG.E R0, [R2.64+0x800]
+/*07f0*/                   LDG.E R7, [R10.64+0x800]
+/*0840*/                   LDG.E R0, [R2.64+0xc00]
+/*0850*/                   LDG.E R9, [R10.64+0xc00]

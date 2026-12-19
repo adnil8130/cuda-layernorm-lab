@@ -4,7 +4,15 @@
 #include "layernorm.cu"
 #undef main
 #include <vector>
+#include <cuda_profiler_api.h>
 using Launch = decltype(&call_layernorm_v2);
+static void early_probe(float* x,float* y,float* m,float* v,float* g,float* b,int r,int n){
+    if(r==64 && n==1024) cached_layernorm<512,1024,false,false,false,true,true><<<r,512>>>(x,y,m,v,g,b);
+    else if(r==64 && n==2048) cached_layernorm<512,2048,false,false,false,true,true><<<r,512>>>(x,y,m,v,g,b);
+    else if(r==4096 && n==1024) cached_layernorm<256,1024,false,false,false,true,true><<<r,256>>>(x,y,m,v,g,b);
+    else std::abort();
+    cudaCheck(cudaGetLastError());
+}
 __global__ void copy4_kernel(const float4* x,float4* y,size_t count){
     size_t i=size_t(blockIdx.x)*blockDim.x+threadIdx.x;
     if(i<count)y[i]=x[i];
@@ -29,7 +37,38 @@ int main(int argc, char** argv) {
     cudaCheck(cudaMemcpy(g,host.data(),width*4,cudaMemcpyHostToDevice));
     cudaCheck(cudaMemset(b,0,width*4));
     Launch launch[]={call_layernorm_v2,call_layernorm_best};
-    if(argc>3 && std::strcmp(argv[3],"copy")==0){
+    if(argc==5 && std::strcmp(argv[3],"single")==0){
+        // A single complete LN graph for aggregate NCU counters, no loop inside.
+        Launch fn=nullptr;
+        if(!strcmp(argv[4],"v1")) fn=call_layernorm_v1;
+        if(!strcmp(argv[4],"v2")) fn=call_layernorm_v2;
+        if(!strcmp(argv[4],"final")) fn=call_layernorm_best;
+        if(!strcmp(argv[4],"early")) fn=early_probe;
+        if(!fn) return 1;
+        cudaGraph_t graph;
+        cudaGraphExec_t exec;
+        cudaCheck(cudaStreamBeginCapture(cudaStreamPerThread,cudaStreamCaptureModeGlobal));
+        fn(x,y,m,v,g,b,rows,width);
+        cudaCheck(cudaStreamEndCapture(cudaStreamPerThread,&graph));
+        size_t nodes=0;
+        cudaCheck(cudaGraphGetNodes(graph,nullptr,&nodes));
+        if(nodes!=(fn==call_layernorm_v1?3:1)) return 2;
+        cudaCheck(cudaGraphInstantiate(&exec,graph,0));
+        for(int i=0;i<30;i++) cudaCheck(cudaGraphLaunch(exec,cudaStreamPerThread));
+        cudaCheck(cudaDeviceSynchronize());
+        cudaCheck(cudaProfilerStart());
+        cudaCheck(cudaGraphLaunch(exec,cudaStreamPerThread));
+        cudaCheck(cudaDeviceSynchronize());
+        cudaCheck(cudaProfilerStop());
+        cudaCheck(cudaGraphExecDestroy(exec));cudaCheck(cudaGraphDestroy(graph));
+        printf("nodes=%zu\n",nodes);
+        for(float* f:{x,y,m,v,g,b}) cudaCheck(cudaFree(f));
+        return 0;
+    } else if(argc>3 && std::strcmp(argv[3],"early")==0){
+        launch[0]=call_layernorm_best;launch[1]=early_probe;
+    } else if(argc>3 && std::strcmp(argv[3],"same")==0){
+        launch[0]=call_layernorm_best;
+    } else if(argc>3 && std::strcmp(argv[3],"copy")==0){
         if(width%4) return 1;
         launch[0]=copy_probe;
     } else if(argc>3){launch[atoi(argv[3])!=0](x,y,m,v,g,b,rows,width);cudaCheck(cudaDeviceSynchronize());return 0;}

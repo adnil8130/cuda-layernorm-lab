@@ -221,7 +221,7 @@ __device__ float fixed_block_sum(float value,float* scratch){
     }
     return value;
 }
-template<int Threads, int Width, bool Vector=false, bool PackedAffine=false, bool Unroll=false, bool Short=false>
+template<int Threads, int Width, bool Vector=false, bool PackedAffine=false, bool Unroll=false, bool Short=false, bool Early=false>
 __global__ void cached_layernorm(float* x,float* y,float* mean,float* var,
                                  float* gamma,float* beta) {
     __shared__ float scratch[Threads/32], mu, inv;
@@ -236,6 +236,15 @@ __global__ void cached_layernorm(float* x,float* y,float* mean,float* var,
     } else {
         for(int i=0;i<Count;i++){
             values[i]=x[base+tid+i*Threads];sum+=values[i];
+        }
+    }
+    // LN08: test moving only the scalar affine loads before both reductions.
+    static_assert(!Early || (!Vector && !PackedAffine), "scalar affine path only");
+    float scale[Count], shift[Count];
+    if(Early){
+        for(int i=0;i<Count;i++){
+            scale[i]=gamma[tid+i*Threads];
+            shift[i]=beta[tid+i*Threads];
         }
     }
     float total=Short ? fixed_block_sum<Threads>(sum,scratch) : layernorm_block_sum(sum,scratch);
@@ -259,7 +268,7 @@ __global__ void cached_layernorm(float* x,float* y,float* mean,float* var,
     } else
     for(int i=0;i<Count;i++){
         const int col=Vector ? 4*tid+i : tid+i*Threads;
-        y[base+col]=gamma[col]*(values[i]-mu)*inv+beta[col];
+        y[base+col]=(Early ? scale[i] : gamma[col])*(values[i]-mu)*inv+(Early ? shift[i] : beta[col]);
     }
 }
 

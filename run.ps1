@@ -4,6 +4,7 @@ param(
     [switch]$Test,
     [switch]$Benchmark,
     [switch]$Methods,
+    [switch]$Study,
     [switch]$Random,
     [switch]$BuildOnly,
     [switch]$Baseline,
@@ -24,6 +25,13 @@ New-Item -ItemType Directory -Force -Path $outputDirectory | Out-Null
 $modeName = $Mode.ToLowerInvariant()
 $sourcePath = if ($Methods) { Join-Path $PSScriptRoot 'method_benchmark.cu' } elseif ($Benchmark) { Join-Path $PSScriptRoot 'benchmark.cu' } elseif ($Test) { Join-Path $PSScriptRoot "tests\${modeName}_reference_test.cu" } else { Join-Path $PSScriptRoot 'layernorm.cu' }
 $exeName = if ($Methods) { 'method_benchmark.exe' } elseif ($Benchmark) { 'layernorm_benchmark.exe' } elseif ($Test) { "layernorm_${modeName}_test.exe" } else { "layernorm_${modeName}.exe" }
+if ($Study) {
+    if ($Test -or $Random -or $Baseline -or $Methods -or $Benchmark -or $Mode -eq 'CPU') {
+        throw '-Study is a standalone GPU target.'
+    }
+    $sourcePath = Join-Path $PSScriptRoot 'round_study.cu'
+    $exeName = 'round_study.exe'
+}
 $executablePath = Join-Path $outputDirectory $exeName
 $flags = if ($Configuration -eq 'Debug') { '-O0 -g -Xcompiler /Od' } else { '-O3 -lineinfo -Xcompiler /O2' }
 if ($Methods) { $flags += ' --default-stream per-thread' }

@@ -1,0 +1,28 @@
+========= COMPUTE-SANITIZER
+L2=4194304 eviction_bytes=33554432
+PASS v1 64x1024 max_abs y=2.5661335e-07 mean=0 var=4.0292782e-06
+PASS v2 64x1024 max_abs y=2.5661335e-07 mean=0 var=4.0292782e-06
+PASS final 64x1024 max_abs y=2.5661335e-07 mean=0 var=3.6307231e-06
+PASS early 64x1024 max_abs y=2.5661335e-07 mean=0 var=3.6307231e-06
+PASS t128 64x1024 max_abs y=2.5661335e-07 mean=0 var=3.8199271e-06
+PASS t256 64x1024 max_abs y=2.5661335e-07 mean=0 var=4.0292782e-06
+PASS t512 64x1024 max_abs y=2.5661335e-07 mean=0 var=3.6307231e-06
+PASS t1024 64x1024 max_abs y=2.5661335e-07 mean=0 var=4.0292782e-06
+PASS v1 64x2048 max_abs y=2.2968006e-07 mean=0 var=3.3550314e-06
+PASS v2 64x2048 max_abs y=2.2968006e-07 mean=0 var=3.3550314e-06
+PASS final 64x2048 max_abs y=2.2968006e-07 mean=0 var=4.5229335e-06
+PASS early 64x2048 max_abs y=2.2968006e-07 mean=0 var=4.5229335e-06
+PASS t128 64x2048 max_abs y=2.4216284e-07 mean=0 var=4.175841e-06
+PASS t256 64x2048 max_abs y=2.2968006e-07 mean=0 var=3.3550314e-06
+PASS t512 64x2048 max_abs y=2.2968006e-07 mean=0 var=4.5229335e-06
+PASS t1024 64x2048 max_abs y=2.2968006e-07 mean=0 var=3.3550314e-06
+PASS v1 4096x1024 max_abs y=2.8371635e-07 mean=0 var=4.768619e-06
+PASS v2 4096x1024 max_abs y=2.8371635e-07 mean=0 var=4.768619e-06
+PASS final 4096x1024 max_abs y=2.9867206e-07 mean=0 var=5.6887511e-06
+PASS early 4096x1024 max_abs y=2.9867206e-07 mean=0 var=5.6887511e-06
+PASS t128 4096x1024 max_abs y=2.9867206e-07 mean=0 var=4.9590453e-06
+PASS t256 4096x1024 max_abs y=2.9867206e-07 mean=0 var=5.6887511e-06
+PASS t512 4096x1024 max_abs y=3.1091535e-07 mean=0 var=4.6251678e-06
+PASS t1024 4096x1024 max_abs y=2.8371635e-07 mean=0 var=4.768619e-06
+rows,width,batch,round,cache,path,us
+========= ERROR SUMMARY: 0 errors

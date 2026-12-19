@@ -86,10 +86,10 @@ resident 使用一对 CUDA Event 包围200次主机提交，包含 GPU 等待提
 在仓库根目录 PowerShell 中执行；建议新目录，避免覆盖历史报告对应的 EXE：
 
 ```powershell
-.\layernorm\run.cmd -Configuration Release -OutputDirectory C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\fusion-review
-.\layernorm\run.cmd -Configuration Release -Baseline -OutputDirectory C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\fusion-review
-.\layernorm\run.cmd -Configuration Release -Test -OutputDirectory C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\fusion-review
-.\layernorm\run.cmd -Configuration Release -Benchmark -OutputDirectory C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\fusion-review
+.\run.cmd -Configuration Release -OutputDirectory ./build\fusion-review
+.\run.cmd -Configuration Release -Baseline -OutputDirectory ./build\fusion-review
+.\run.cmd -Configuration Release -Test -OutputDirectory ./build\fusion-review
+.\run.cmd -Configuration Release -Benchmark -OutputDirectory ./build\fusion-review
 ```
 
 构建脚本另加 --use-local-env，修复当前 MSVC 环境被 NVCC 重复初始化的问题；-Baseline 只用于 demo，测试/benchmark 自动比较两个版本。

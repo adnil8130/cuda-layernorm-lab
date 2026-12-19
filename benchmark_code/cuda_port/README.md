@@ -47,11 +47,11 @@ RTX 3070 Ti，FP32 [64,1024]，输入 1..65536，gamma=1，beta=0，eps=1e-5。
 
 构建、正确性和 memcheck 日志：
 
-`C:/Users/sasadada/Documents/ChatGPT/AI_Infra/CUDA_Kernel_Samples/layernorm/build/benchmark-cuda-20261017/`
+`./build/benchmark-cuda-20261017/`
 
 新旧 NCU 报告与比较结果：
 
-`C:/Users/sasadada/Documents/ChatGPT/AI_Infra/CUDA_Kernel_Samples/layernorm/build/benchmark-cuda-20261017/ncu-compare-4c7216a9/`
+`./build/benchmark-cuda-20261017/ncu-compare-4c7216a9/`
 
 先读 COMPARISON.md；比较数值和逐条计数器在 comparison.json、selected-metrics.csv。baseline/ 与 fused/ 下分别有 ncu-rep、采集命令、日志、原始 CSV 和 Details。
 

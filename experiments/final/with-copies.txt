@@ -2,8 +2,8 @@ benchmark.cu
 tmpxft_00009328_00000000-7_benchmark.cudafe1.cpp
 utils.cu
 tmpxft_00009328_00000000-11_utils.cudafe1.cpp
-  正在创建库 C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\methods\final\layernorm_benchmark.lib 和对象 C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\methods\final\layernorm_benchmark.exp
-Built: C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\methods\final\layernorm_benchmark.exe
+  正在创建库 ./build\methods\final\layernorm_benchmark.lib 和对象 ./build\methods\final\layernorm_benchmark.exp
+Built: ./build\methods\final\layernorm_benchmark.exe
 GPU: NVIDIA GeForce RTX 3070 Ti, compute capability 8.6
 Block size: 1024 threads; 32 warps per block
 FP32 input/output; CPU single-thread double accumulation; GPU FP32 accumulation

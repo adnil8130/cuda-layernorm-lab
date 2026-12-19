@@ -2,8 +2,8 @@ gpu_reference_test.cu
 tmpxft_0000631c_00000000-7_gpu_reference_test.cudafe1.cpp
 utils.cu
 tmpxft_0000631c_00000000-11_utils.cudafe1.cpp
-  正在创建库 C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\methods\final-debug\layernorm_gpu_test.lib 和对象 C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\methods\final-debug\layernorm_gpu_test.exp
-Built: C:\Users\sasadada\Documents\ChatGPT\AI_Infra\CUDA_Kernel_Samples\layernorm\build\methods\final-debug\layernorm_gpu_test.exe
+  正在创建库 ./build\methods\final-debug\layernorm_gpu_test.lib 和对象 ./build\methods\final-debug\layernorm_gpu_test.exp
+Built: ./build\methods\final-debug\layernorm_gpu_test.exe
 PASS large-default [4096,1024] seeded random: 3 calls, max_abs_vs_double=2.09937253e-07
 PASS default [2,1024] seeded random: 3 calls, max_abs_vs_double=1.12452068e-07
 PASS default [3,1] seeded random: 3 calls, max_abs_vs_double=0

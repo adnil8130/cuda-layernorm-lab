@@ -24,7 +24,7 @@ A100 将架构参数改为 80；H100 改为 90，并使用支持该架构的 Too
 1. [数值校验](tests/gpu_reference_test.cu) 对照独立 double 参考，包含边界宽度、不同形状和连续调用。
 2. [优化总日志](OPTIMIZATION_LOG.md) 与 [融合实验](FUSION_VALIDATION.md) 记录从 CPU、三 kernel 到融合 v2 的过程。
 3. [逐项实验](experiments/README.md) 与子目录中的 CSV 记录线程数、输入驻留、向量读写、循环展开、跨 warp 归约，包括回退结果。
-4. [最新 NCU 报告](reports/latest/layernorm_full.ncu-rep) 对应 64×1024，含 FP32 L1/L2/DRAM Roofline。[旧报告](profiling/2026-10-25-v2-fused/) 可用于比较。大尺寸 copy 比例与 DRAM 硬件利用率是不同的测量。
+4. [64×1024 分层 Roofline](reports/latest/roofline-details.txt)、[原始指标](reports/latest/metrics-raw.csv) 和 [历史对照](profiling/2026-10-25-v2-fused/) 可用于比较。原始 NCU、NSYS 文件及 evidence.zip 会记录本机路径，现仅在本地保存。旧清单中的哈希对应原件。大尺寸 copy 比例与 DRAM 硬件利用率是不同的测量。
 5. 用 git log --reverse --oneline 浏览提取后的实验提交，用 git diff 对比前后版本。独立仓库的提交哈希与原工程不同，历史编号见 [映射表](HISTORY.md)。
 
 ## 云端重新采集
